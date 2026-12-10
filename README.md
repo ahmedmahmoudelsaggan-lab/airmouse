@@ -17,7 +17,15 @@ AirMouse is a local-first Windows desktop prototype for relative mouse movement,
 - Local camera processing with no footage recording, uploads or telemetry.
 - Practice mode and a tutorial before enabling desktop control.
 
-## Run on your Windows 11 PC
+## Install the Windows app
+
+The end-user delivery is **AirMouse-Setup-0.1.0.exe**. It bundles Python, the libraries and hand-tracking models; users do not need to install Python or use a terminal.
+
+The [successful Windows build](https://github.com/ahmedmahmoudelsaggan-lab/airmouse/actions/runs/48572730440) provides the `AirMouse-Windows-prototype` artifact. Open that run and download the artifact. Extract the ZIP, run the setup executable, and launch AirMouse from the Start menu. Setup installs for the current user and includes an uninstaller and an optional desktop shortcut.
+
+A successful build is not hardware certification: the prototype still needs real-camera and clean-machine Windows testing. Build and validation status is tracked in [VALIDATION.md](docs/VALIDATION.md).
+
+## Run from source (developers)
 
 Clone this repository into `D:\airmouse`, or extract the source there. Development setup requires **64-bit Python 3.12**; the planned packaged installer bundles Python and models so end users will not need it.
 
@@ -92,7 +100,7 @@ Validation results: [23 passing checks and remaining hardware work](docs/VALIDAT
 ## Design and technical reference
 
 - [Technology stack and packaging](docs/TECH_STACK.md)
-- [Full development dependency inventory](docs/dependencies-linux-reference.txt)
+- [Windows build dependency inventory](docs/dependencies-windows-build.txt) · [Linux development inventory](docs/dependencies-linux-reference.txt)
 - [Claude Code / designer handoff brief](docs/DESIGN_HANDOFF.md)
 - [Tutorial preview](docs/gui-tutorial-v2.png) · [Preferences preview](docs/gui-settings-v2.png)
 

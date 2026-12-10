@@ -10,7 +10,8 @@ Status: prototype source implemented; real-device validation pending. Never remo
 - [x] Windows installer recipe and CI build configuration.
 - [x] Create the GitHub repository (public at the owner’s request).
 - [x] Upload the prototype and verify the remote files.
-- [ ] Build and test installer on clean Windows 11 x64 without Python installed.
+- [x] Build the Windows installer in GitHub Actions; 23 tests pass.
+- [ ] Test installer and packaged app on clean Windows 11 x64 without Python installed.
 - [ ] Validate real taps, right-click, double-click, drag and clutch across users.
 - [ ] Validate hotkeys while other apps have focus; unplug camera during drag; sleep/resume.
 - [ ] Validate horizontal desk-parallel circle; measure false activations before enabling by default.

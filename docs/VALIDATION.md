@@ -9,13 +9,23 @@ Environment: Linux, Python 3.12.14. This is not Windows hardware certification.
 - Qt control view rendered offscreen and saved to `docs/prototype.png`; inspected for layout. Camera was off.
 - Local Git commit created; no real desktop input injected during tests.
 
-Not run: real camera recognition, Windows input/shortcuts, Windows packaging workflow, installer execution, lower-end hardware performance or independent security review.
+Not run: real camera recognition, Windows input/shortcuts, installer execution, lower-end hardware performance or independent security review.
 
-At initial validation, GitHub repository creation and upload were pending. The user has since supplied `ahmedmahmoudelsaggan-lab/airmouse`. No credentials are stored in the project. This report records local prototype checks, not a Windows CI result.
+At initial validation, GitHub repository creation and upload were pending. The user has since supplied `ahmedmahmoudelsaggan-lab/airmouse`. No credentials are stored in the project. Local checks and the Windows CI result are recorded separately below.
 
 ## Visual refresh
 
 - Rendered Overview, Tutorial and Preferences at 1280×900 and checked the Overview at 1040×760. The smaller overview scrolls while session controls remain visible.
 - Added UI tests for sidebar navigation, stop availability and non-overlapping camera controls at the smaller size.
 - Existing Windows CI failed during checkout before compilation. The ref-based retry exposed a SHA-1/SHA-256 object-format mismatch. The workflow now sets GIT_DEFAULT_HASH=sha256 to match the repository.
-- Icon concept is bundled as package data and passed to PyInstaller; Inno Setup consumes its generated Windows icon. Windows packaging remains unverified until CI succeeds.
+- Icon concept is bundled as package data and passed to PyInstaller; Inno Setup consumes its generated Windows icon. Windows packaging succeeded in run 48572730440.
+
+## Windows build — successful
+
+- [GitHub Actions run 48572730440](https://github.com/ahmedmahmoudelsaggan-lab/airmouse/actions/runs/48572730440), source commit `49205c3b22c1bf2d0094ec9b0a4f6d668e50f709764d2d2c939d08a868a42bef`.
+- Windows Server 2025 hosted runner, Python 3.12.10: **23 tests passed**.
+- PyInstaller successfully built the application; Inno Setup compiled `AirMouse-Setup-0.1.0.exe`.
+- Artifact `AirMouse-Windows-prototype`, ID `16417049293`, ZIP size 187,843,488 bytes.
+- Artifact SHA-256: `6bda4f7b130241f748cc6069a32ac1442fcb1ab7c7fd417ef0569b2353f28e4c`.
+- The build emitted warnings about optional MediaPipe converter imports, hidden modules and Windows API-set DLL resolution. Successful compilation does not prove all runtime dependencies; packaged-app launch and clean-machine validation are still required.
+- No installer execution or real camera/mouse injection was performed in CI. Builds remain unsigned prototypes.
