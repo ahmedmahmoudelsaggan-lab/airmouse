@@ -18,3 +18,40 @@ def test_first_run_tutorial_and_desktop_gate(tmp_path, monkeypatch):
     assert window.tabs.currentIndex() == 0
     window.close()
     app.processEvents()
+
+
+def test_sidebar_navigation_and_stop_remain_available(tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QPushButton
+    from airmouse.app import apply_theme
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    app = QApplication.instance() or QApplication([])
+    apply_theme(app)
+    window = Window()
+    window.show()
+    window.navigation.button(2).click()
+    assert window.tabs.currentIndex() == 2
+    window.engine.start()
+    stop = next(b for b in window.findChildren(QPushButton) if b.text() == "Stop control")
+    assert stop.isVisible()
+    stop.click()
+    assert not window.engine.enabled
+    window.close()
+    app.processEvents()
+
+
+def test_small_window_scrolls_without_overlapping_camera_actions(tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QScrollArea
+    from airmouse.app import apply_theme
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    app = QApplication.instance() or QApplication([])
+    apply_theme(app)
+    window = Window()
+    window.resize(1040, 760)
+    window.tabs.setCurrentIndex(0)
+    window.show()
+    app.processEvents()
+    assert window.video.geometry().bottom() < window.open_button.geometry().top()
+    assert any(s.verticalScrollBar().maximum() > 0 for s in window.tabs.widget(0).findChildren(QScrollArea))
+    assert window.start_button.isVisible()
+    window.close()
+    app.processEvents()

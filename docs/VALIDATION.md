@@ -2,7 +2,7 @@
 
 Environment: Linux, Python 3.12.14. This is not Windows hardware certification.
 
-- `python -m pytest -q`: **21 passed**. Includes gesture transitions, configuration, offscreen UI gates and mocked output/watchdog behavior.
+- `python -m pytest -q`: **23 passed**. Includes gesture transitions, configuration, offscreen UI gates and mocked output/watchdog behavior.
 - `pip check`: no broken requirements.
 - `python -m compileall -q airmouse`: successful.
 - MediaPipe Hands lite model initialized from installed package and processed a 640×480 blank RGB frame; zero hands detected as expected.
@@ -12,3 +12,10 @@ Environment: Linux, Python 3.12.14. This is not Windows hardware certification.
 Not run: real camera recognition, Windows input/shortcuts, Windows packaging workflow, installer execution, lower-end hardware performance or independent security review.
 
 At initial validation, GitHub repository creation and upload were pending. The user has since supplied `ahmedmahmoudelsaggan-lab/airmouse`. No credentials are stored in the project. This report records local prototype checks, not a Windows CI result.
+
+## Visual refresh
+
+- Rendered Overview, Tutorial and Preferences at 1280×900 and checked the Overview at 1040×760. The smaller overview scrolls while session controls remain visible.
+- Added UI tests for sidebar navigation, stop availability and non-overlapping camera controls at the smaller size.
+- Existing Windows CI failed during checkout before compilation. The ref-based checkout update is pending verification in a new run.
+- Icon concept is bundled as package data and passed to PyInstaller; Inno Setup consumes its generated Windows icon. Windows packaging remains unverified until CI succeeds.

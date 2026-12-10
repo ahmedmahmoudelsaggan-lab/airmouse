@@ -10,6 +10,7 @@ from . import APP_NAME, VERSION
 from . import config
 from .core import Engine
 from .tracking import CameraWorker
+from . import design
 
 
 class Signals(QObject):
@@ -22,7 +23,7 @@ class Practice(QWidget):
         super().__init__()
         self.setMinimumHeight(210)
         self.position = QPointF(220, 90)
-        self.message = "Your practice cursor stays inside this area"
+        self.message = "Move your hand to explore this space"
         self.held = set()
         self.last_click = 0.
 
@@ -44,10 +45,18 @@ class Practice(QWidget):
     def paintEvent(self, _):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
-        painter.fillRect(self.rect(), QColor("#101c2e"))
-        painter.setPen(QColor("#91a6c0"))
+        painter.fillRect(self.rect(), QColor("#121a1b"))
+        painter.setPen(QColor("#263d33"))
+        for x in range(20,self.width(),24):
+            for y in range(42,self.height(),24):
+                painter.drawPoint(x,y)
+        painter.setPen(QColor("#365548"))
+        painter.setBrush(Qt.NoBrush)
+        painter.drawEllipse(QPointF(self.width()*.75,self.height()*.6),23,23)
+        painter.drawEllipse(QPointF(self.width()*.75,self.height()*.6),33,33)
+        painter.setPen(QColor("#91aaa0"))
         painter.drawText(20, 28, self.message)
-        painter.setBrush(QColor("#ffbf69" if self.held else "#5ce0be"))
+        painter.setBrush(QColor("#ffbf69" if self.held else "#a1edc8"))
         painter.drawEllipse(self.position, 10, 10)
 
 
@@ -76,16 +85,7 @@ class Window(QMainWindow):
         self.calibration = None
         self.step = 0
         self.setWindowTitle(f"{APP_NAME} · {VERSION} prototype")
-        self.resize(980, 820)
-        root = QWidget()
-        layout = QVBoxLayout(root)
-        title = QLabel(f"{APP_NAME}  /  Your hand. Your cursor.")
-        title.setObjectName("title")
-        layout.addWidget(title)
-        layout.addWidget(QLabel("LOCAL CAMERA PROCESSING   •   ONE HAND   •   WINDOWS 11 PROTOTYPE"))
-        self.tabs = QTabWidget()
-        layout.addWidget(self.tabs)
-        self.setCentralWidget(root)
+        design.shell(self)
         self.make_control()
         self.make_tutorial()
         self.make_settings()
@@ -115,52 +115,10 @@ class Window(QMainWindow):
         return button
 
     def make_control(self):
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        self.status = QLabel("Stopped · Practice mode")
-        self.status.setObjectName("status")
-        layout.addWidget(self.status)
-        self.notice = QLabel("Open your camera, calibrate, then practice.")
-        self.notice.setWordWrap(True)
-        layout.addWidget(self.notice)
-        self.video = QLabel("Camera is off\nFrames are never saved or uploaded")
-        self.video.setAlignment(Qt.AlignCenter)
-        self.video.setMinimumHeight(250)
-        self.video.setMaximumHeight(320)
-        layout.addWidget(self.video)
-        row = QHBoxLayout()
-        self.button("Open camera", self.open_camera, row)
-        self.button("Close camera", self.close_camera, row)
-        self.button("Calibrate", self.calibrate, row)
-        self.button("Start · Ctrl Alt S", self.start, row)
-        self.button("STOP · Ctrl Alt X", self.stop, row)
-        layout.addLayout(row)
-        self.progress = QProgressBar()
-        self.progress.hide()
-        layout.addWidget(self.progress)
-        self.desktop = QCheckBox("Enable Windows desktop control (off by default)")
-        self.desktop.toggled.connect(self.toggle_desktop)
-        layout.addWidget(self.desktop)
-        self.practice = Practice()
-        layout.addWidget(self.practice)
-        self.tabs.addTab(page, "Control & practice")
+        design.overview(self, Practice)
 
     def make_tutorial(self):
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        self.lesson_title = QLabel()
-        self.lesson_title.setObjectName("title")
-        self.lesson = QLabel()
-        self.lesson.setWordWrap(True)
-        layout.addWidget(self.lesson_title)
-        layout.addWidget(self.lesson)
-        layout.addStretch()
-        row = QHBoxLayout()
-        self.button("Previous", lambda: self.lesson_move(-1), row)
-        self.next_lesson = self.button("Next", lambda: self.lesson_move(1), row)
-        layout.addLayout(row)
-        self.tabs.addTab(page, "Tutorial")
-        self.show_lesson()
+        design.tutorial(self)
 
     def show_lesson(self):
         title, body = STEPS[self.step]
@@ -179,56 +137,10 @@ class Window(QMainWindow):
         self.show_lesson()
 
     def make_settings(self):
-        page = QWidget()
-        form = QFormLayout(page)
-        self.controls = {}
-        for name, label, low, high, step in [
-            ("camera","Camera number (0 is usually built-in)",0,10,1),
-            ("sensitivity","Movement sensitivity",200,4000,100),
-            ("acceleration","Pointer acceleration",0,3,.1),
-            ("smoothing","Smoothing (seconds)",.001,.2,.005),
-            ("debounce","Click stability (seconds)",.03,.25,.01),
-            ("finger_angle","Finger extension threshold (degrees)",110,175,1),
-            ("pinch_threshold","Pinch distance / palm size",.1,.7,.02),
-            ("scroll_speed","Scroll / zoom speed",5,100,5),
-        ]:
-            control = QSpinBox() if name == "camera" else QDoubleSpinBox()
-            if isinstance(control,QDoubleSpinBox):
-                control.setDecimals(3)
-            control.setRange(low,high)
-            control.setSingleStep(step)
-            control.setValue(getattr(self.settings,name))
-            self.controls[name] = control
-            form.addRow(label,control)
-        for name,label,items in [
-            ("click_mode","Click style",["tap","pinch"]),
-            ("index_action","Index tap",["left","right","scroll","zoom","none"]),
-            ("middle_action","Middle tap",["right","left","scroll","zoom","none"]),
-            ("pinch_action","Pinch",["left","right","scroll","zoom","none"]),
-        ]:
-            control = QComboBox()
-            control.addItems(items)
-            control.setCurrentText(getattr(self.settings,name))
-            self.controls[name] = control
-            form.addRow(label,control)
-        for name,label in [("mirror","Mirror camera"),("horizontal_circle","Experimental desk-parallel circle to start")]:
-            control = QCheckBox(label)
-            control.setChecked(getattr(self.settings,name))
-            self.controls[name] = control
-            form.addRow(control)
-        save = QPushButton("Apply settings · stops control")
-        save.clicked.connect(self.apply_settings)
-        form.addRow(save)
-        tip = QLabel("Changes stop control. Camera changes require recalibration.\nCamera position independence and learned gestures are future work.")
-        tip.setWordWrap(True)
-        form.addRow(tip)
-        self.tabs.addTab(page,"Settings")
+        design.preferences(self)
 
     def make_roadmap(self):
-        page = QLabel("NEXT: Windows camera trials, gesture accuracy, lower-spec benchmarks, installer validation.\n\nFUTURE: Record custom gestures • Personal recognition training • Command mapping\nRecord PC actions as macros • Two-hand control • Typing\nAutomatic camera orientation calibration • Named camera discovery\nSigned installer and updates • Rename and branding\n\nThis prototype stores settings locally, never camera footage.\nDesktop control starts disabled every launch. No analytics or network client.\n\nDetailed scope, limitations and review guidance are in the project docs.")
-        page.setWordWrap(True)
-        page.setMargin(25)
-        self.tabs.addTab(page,"Roadmap & privacy")
+        design.roadmap(self)
 
     def persist(self):
         try:
@@ -324,6 +236,7 @@ class Window(QMainWindow):
         self.notice.setText("For 5 seconds, move your palm left, right, up and down through a comfortable range.")
 
     def tick(self):
+        design.refresh(self)
         if self.output:
             self.dispatch([])
         if not self.worker or self.worker.quit.is_set():
@@ -385,17 +298,9 @@ class Window(QMainWindow):
 
 
 def apply_theme(app):
-    app.setStyleSheet("""
-        QWidget { background: #0b1423; color: #e7edf6; font-family: 'Segoe UI'; font-size: 14px; }
-        QLabel#title { font-size: 26px; font-weight: 600; padding: 16px 0; }
-        QLabel#status { color: #5ce0be; font-size: 20px; padding: 10px; }
-        QPushButton { background: #20344e; border: 1px solid #39516e; border-radius: 7px; padding: 10px; }
-        QPushButton:hover { background: #315171; }
-        QTabBar::tab { padding: 14px; background: #142338; }
-        QTabBar::tab:selected { color: #5ce0be; background: #20344e; }
-        QSpinBox, QDoubleSpinBox, QComboBox { padding: 6px; background: #20344e; }
-        QCheckBox { padding: 8px; }
-    """)
+    app.setStyle("Fusion")
+    app.setStyleSheet(design.STYLE)
+
 def main():
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)

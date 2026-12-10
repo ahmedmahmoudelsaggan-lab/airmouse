@@ -15,6 +15,7 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\AirMouse.exe
+SetupIconFile=build\airmouse.ico
 [Files]
 Source: "dist\AirMouse\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]

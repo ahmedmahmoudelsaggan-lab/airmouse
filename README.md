@@ -6,7 +6,7 @@ AirMouse is a local-first Windows desktop prototype for relative mouse movement,
 
 **Working name · version 0.1.0 · Windows 11 x64 target.** **Prototype, not yet validated on a real Windows camera or distributed as a tested installer.**
 
-![AirMouse prototype interface](docs/prototype.png)
+![AirMouse prototype interface](docs/gui-overview-v2.png)
 
 ## Features
 
@@ -87,4 +87,13 @@ The pure gesture engine can be reviewed independently in `airmouse/core.py`; cam
 
 See the [roadmap](docs/ROADMAP.md) for release gates and requested future features: custom recorded gestures, local recognition training, command and PC-action recording, two-hand control, typing, improved camera calibration and potential rebranding.
 
-Validation results: [21 passing checks and remaining hardware work](docs/VALIDATION.md). Source, tests, build recipes and documentation belong in Git; local settings, credentials, recordings and generated installers do not. The `.gitignore` reflects that policy. No software license has been selected yet.
+Validation results: [23 passing checks and remaining hardware work](docs/VALIDATION.md). Source, tests, build recipes and documentation belong in Git; local settings, credentials, recordings and generated installers do not. The `.gitignore` reflects that policy. No software license has been selected yet.
+
+## Design and technical reference
+
+- [Technology stack and packaging](docs/TECH_STACK.md)
+- [Full development dependency inventory](docs/dependencies-linux-reference.txt)
+- [Claude Code / designer handoff brief](docs/DESIGN_HANDOFF.md)
+- [Tutorial preview](docs/gui-tutorial-v2.png) · [Preferences preview](docs/gui-settings-v2.png)
+
+The prototype icon is an AI-generated concept, bundled locally. It is not yet a finalized editable vector identity.
