@@ -6,7 +6,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Python 3.12 is required on the build PC.' }
 if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
 & .\.venv\Scripts\python.exe -m pytest -q
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
-& .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --windowed --name AirMouse --icon airmouse/assets/airmouse.png --collect-data airmouse --collect-all cv2_enumerate_cameras --collect-all mediapipe --collect-submodules pynput --paths . scripts/launch.py
+& .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --windowed --name AirMouse --icon airmouse/assets/airmouse.png --additional-hooks-dir scripts/hooks --collect-data airmouse --collect-all cv2_enumerate_cameras --collect-all mediapipe --collect-submodules pynput --paths . scripts/launch.py
 if ($LASTEXITCODE -ne 0) { throw 'Packaging failed.' }
 $report = Join-Path (Get-Location) 'build\packaged-smoke.json'
 $process = Start-Process -FilePath '.\dist\AirMouse\AirMouse.exe' -ArgumentList @('--self-test', ('"' + $report + '"')) -PassThru
