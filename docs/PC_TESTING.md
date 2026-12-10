@@ -1,0 +1,41 @@
+# First Windows PC test
+
+Build: 0.1.0, GitHub Actions run 48572730440. Installer: AirMouse-Setup-0.1.0.exe. This is an unsigned prototype. CI compilation and 23 automated checks passed; the following manual checks are still unverified.
+
+## 1. Install and launch
+
+Download the installer from the chat or the successful GitHub Actions run. Run it and open AirMouse from the Start menu. Python is bundled. Report any installer warning, error or crash exactly as displayed. Do not disable Windows security protections to install it.
+
+Pass: the app opens, the tutorial is available, the camera is initially off, and desktop control is unchecked. Confirm the UI fits your screen. Record camera model, Windows display scaling, and whether installation succeeded. Do not include serial numbers or other personal identifiers.
+
+## 2. Camera and calibration — desktop control off
+
+Complete the tutorial. On Overview, open the camera. Keep one hand fully visible with even lighting. If the wrong camera opens, choose a different camera number in Preferences, Apply, and reopen. Close other apps that may be using the camera if opening fails.
+
+Choose Calibrate hand range. For five seconds move your hand comfortably left/right and up/down. Confirm calibration completes. Leave the experimental circle-to-start option off during initial testing.
+
+## 3. Practice only
+
+Press Start or Ctrl+Alt+S. Extend index and middle fingers with ring and little fingers curled. Test slow and fast movement, index taps, double taps, holding index bent, and middle taps. Open all fingers to clutch; reposition and resume. Open palm then close fist to stop. Confirm your actual Windows cursor does not move in Practice mode.
+
+Record jitter, missed/false clicks, noticeable lag, uncomfortable movement and recognition failures. The practice feedback for double taps is only an approximation; actual Windows double-click behavior is checked next.
+
+## 4. Desktop control — only after practice works
+
+Keep a physical mouse and keyboard available. Enable Control my Windows desktop and start. First test Ctrl+Alt+X stops input; resume deliberately. Use a blank document or disposable local test folder for clicks, right-clicks, double-clicks, text-selection dragging and scrolling. Test pinch mode separately. Remapped zoom sends Ctrl+wheel and depends on application support.
+
+## 5. Release and recovery
+
+During a harmless text-selection drag, open your palm and confirm release. Repeat with the hand leaving the frame, then camera disconnection. Confirm no button remains held and tracking loss requires deliberate restart. Verify stop shortcuts while another app has focus, app close, camera reopen and desktop control off after relaunch.
+
+## Result template
+
+- Stage tested:
+- Camera model / camera number:
+- Display resolution and scaling:
+- Expected result:
+- Actual result / exact error:
+- Steps to reproduce:
+- Screenshot if useful (avoid private documents or camera backgrounds):
+
+Mark results only after they are actually observed. Installer execution, camera operation and input reliability are not considered validated merely because the build passed.
