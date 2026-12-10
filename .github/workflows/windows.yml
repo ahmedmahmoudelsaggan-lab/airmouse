@@ -10,6 +10,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        env:
+          # This repository uses SHA-256 Git objects; checkout initializes before fetching.
+          GIT_DEFAULT_HASH: sha256
         with:
           # Resolve the trigger's branch/PR ref, rather than the translated commit ID.
           ref: ${{ github.ref }}

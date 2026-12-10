@@ -5,7 +5,7 @@
 - Kept a stop-control button accessible across screens; made the overview scroll at smaller window sizes.
 - Added an app-icon concept and wired icon/assets into app and Windows packaging.
 - Added technology/dependency documentation and a complete Claude Code design handoff.
-- Changed Windows CI checkout to resolve the triggering branch/PR ref after checkout failures on translated commit IDs.
+- Changed Windows CI checkout to resolve the triggering branch/PR ref and initialize SHA-256 Git objects to match the repository.
 - Populated the user-created public GitHub repository with a clearer project overview, setup instructions and interface preview.
 - Expanded `.gitignore` for caches, local credentials, recordings and generated files; retained build recipes.
 - Added consistent cross-platform line-ending rules and removed outdated repository-creation blockers from documentation.

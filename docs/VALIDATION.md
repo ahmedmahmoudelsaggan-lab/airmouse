@@ -17,5 +17,5 @@ At initial validation, GitHub repository creation and upload were pending. The u
 
 - Rendered Overview, Tutorial and Preferences at 1280×900 and checked the Overview at 1040×760. The smaller overview scrolls while session controls remain visible.
 - Added UI tests for sidebar navigation, stop availability and non-overlapping camera controls at the smaller size.
-- Existing Windows CI failed during checkout before compilation. The ref-based checkout update is pending verification in a new run.
+- Existing Windows CI failed during checkout before compilation. The ref-based retry exposed a SHA-1/SHA-256 object-format mismatch. The workflow now sets GIT_DEFAULT_HASH=sha256 to match the repository.
 - Icon concept is bundled as package data and passed to PyInstaller; Inno Setup consumes its generated Windows icon. Windows packaging remains unverified until CI succeeds.

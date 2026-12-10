@@ -53,6 +53,6 @@ No cloud inference, paid API, account, web server or database is required at run
 
 ## Installer status
 
-End-user delivery is a Windows `.exe` installer, not a requirement to install Python or run source commands. The installer recipe is implemented and bundles the dependencies. The first CI attempts failed at checkout because the trigger commit identifier could not be resolved, before compilation. The workflow now checks out the triggering branch/PR ref; the revised Windows run must verify that change. Installer execution and real-camera control still require validation on Windows.
+End-user delivery is a Windows `.exe` installer, not a requirement to install Python or run source commands. The installer recipe is implemented and bundles the dependencies. The first CI attempts failed at checkout because the trigger commit identifier could not be resolved, before compilation. The repository uses SHA-256 Git objects; the workflow now initializes a matching checkout and resolves the triggering branch/PR ref. The revised Windows run must verify that change. Installer execution and real-camera control still require validation on Windows.
 
 The current installer is unsigned. Code signing, clean-machine install/uninstall testing, upgrade behavior and dependency/license review are required before a general release. No claim of a finished downloadable installer should be made until a successful build artifact exists.
