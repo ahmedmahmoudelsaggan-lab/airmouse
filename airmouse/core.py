@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from collections import deque
 import math
 
+TRACKING_TIMEOUT = 0.5
+
 
 @dataclass
 class Settings:
@@ -18,6 +20,8 @@ class Settings:
     finger_angle: float = 150.0
     mirror: bool = True
     camera: int = 0
+    camera_name: str = ""
+    camera_path: str = ""
     horizontal_circle: bool = False  # experimental, opt-in
     calibrated: bool = False
     tutorial_complete: bool = False
@@ -137,14 +141,26 @@ class Engine:
         self.status = "Hand lost — start again"
         return events
 
+    def pause_tracking(self):
+        events = self._release()
+        self.previous = None
+        self.velocity = (0., 0.)
+        self.armed = False
+        self.palm_at = None
+        self.circle.reset()
+        if self.enabled:
+            self.status = "Tracking paused — show one hand"
+        return events
+
     def update(self, s):
         if s is None:
-            return self.lost()
+            self.circle.reset()
+            return self.lost() if self.enabled else []
         if not self.enabled:
             if self.settings.horizontal_circle and self.circle.update(s):
                 return self.start()
             return []
-        if self.previous and (s.t <= self.previous.t or s.t-self.previous.t > .25):
+        if self.previous and (s.t <= self.previous.t or s.t-self.previous.t > TRACKING_TIMEOUT):
             return self.lost()
         if s.palm:
             events = self._release()
@@ -171,6 +187,7 @@ class Engine:
         if not self.armed:
             neutral = s.index and s.middle if self.settings.click_mode == "tap" else not s.pinch
             if not neutral:
+                self.status = "Ready — extend index and middle fingers" if self.settings.click_mode == "tap" else "Ready — release the pinch"
                 return []
             self.armed = True
             self.previous = s

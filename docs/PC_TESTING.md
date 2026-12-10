@@ -1,6 +1,6 @@
 # First Windows PC test
 
-Build: 0.1.0, GitHub Actions run 48572730440. Installer: AirMouse-Setup-0.1.0.exe. This is an unsigned prototype. CI compilation and 23 automated checks passed; the following manual checks are still unverified.
+Build under test: 0.1.1. Installer: AirMouse-Setup-0.1.1.exe. Close the old app before upgrading. Confirm the sidebar shows 0.1.1. This is an unsigned prototype; real-camera reliability still requires retesting.
 
 ## 1. Install and launch
 
@@ -10,13 +10,15 @@ Pass: the app opens, the tutorial is available, the camera is initially off, and
 
 ## 2. Camera and calibration — desktop control off
 
-Complete the tutorial. On Overview, open the camera. Keep one hand fully visible with even lighting. If the wrong camera opens, choose a different camera number in Preferences, Apply, and reopen. Close other apps that may be using the camera if opening fails.
+Complete the tutorial. On Overview, open the camera. Keep one hand fully visible with even lighting. If the wrong camera opens, choose a camera by name in Preferences, Save preferences, and reopen. Close other apps that may be using the camera if opening fails.
 
 Choose Calibrate hand range. For five seconds move your hand comfortably left/right and up/down. Confirm calibration completes. Leave the experimental circle-to-start option off during initial testing.
 
 ## 3. Practice only
 
-Press Start or Ctrl+Alt+S. Extend index and middle fingers with ring and little fingers curled. Test slow and fast movement, index taps, double taps, holding index bent, and middle taps. Open all fingers to clutch; reposition and resume. Open palm then close fist to stop. Confirm your actual Windows cursor does not move in Practice mode.
+Press Start practice. Extend index and middle fingers with ring and little fingers curled. Test slow and fast movement, index taps, double taps, holding index bent, and middle taps. Open all fingers to clutch; reposition and resume. Open palm then close fist to stop. Confirm your actual Windows cursor does not move in Practice mode.
+
+Test your left hand, then your right hand separately. Confirm the pose hint explains whether the mouse pose is detected. Confirm Open camera becomes Close camera and the opening message clears.
 
 Record jitter, missed/false clicks, noticeable lag, uncomfortable movement and recognition failures. The practice feedback for double taps is only an approximation; actual Windows double-click behavior is checked next.
 
@@ -26,12 +28,12 @@ Keep a physical mouse and keyboard available. Enable Control my Windows desktop 
 
 ## 5. Release and recovery
 
-During a harmless text-selection drag, open your palm and confirm release. Repeat with the hand leaving the frame, then camera disconnection. Confirm no button remains held and tracking loss requires deliberate restart. Verify stop shortcuts while another app has focus, app close, camera reopen and desktop control off after relaunch.
+During a harmless text-selection drag, open your palm and confirm release. Repeat with the hand leaving the frame, then camera disconnection. Confirm no button remains held and sustained tracking loss requires deliberate restart; a brief dropout pauses and reanchors. Verify stop shortcuts while another app has focus, app close, camera reopen and desktop control off after relaunch.
 
 ## Result template
 
 - Stage tested:
-- Camera model / camera number:
+- Camera name shown in Preferences:
 - Display resolution and scaling:
 - Expected result:
 - Actual result / exact error:

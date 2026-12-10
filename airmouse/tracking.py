@@ -36,18 +36,18 @@ class CameraWorker(threading.Thread):
             return self.latest, self.error
 
     def run(self):
-        import cv2
-        import mediapipe as mp
-        import sys
         cap = None
         try:
+            import cv2
+            import mediapipe as mp
+            import sys
             cap = cv2.VideoCapture(self.settings.camera, cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY)
             cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
             cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
             cap.set(cv2.CAP_PROP_FPS, 30)
             if not cap.isOpened():
-                raise RuntimeError("Camera could not open. Check Windows camera permissions, close other camera apps, or try another camera number.")
-            with mp.solutions.hands.Hands(max_num_hands=2, model_complexity=0, min_detection_confidence=.65, min_tracking_confidence=.65) as hands:
+                raise RuntimeError("Camera could not open. Check Windows camera permissions, close other camera apps, or choose another camera in Preferences.")
+            with mp.solutions.hands.Hands(max_num_hands=2, model_complexity=1, min_detection_confidence=.5, min_tracking_confidence=.5) as hands:
                 while not self.quit.is_set():
                     ok, frame = cap.read()
                     if not ok:
@@ -58,12 +58,14 @@ class CameraWorker(threading.Thread):
                     result = hands.process(rgb)
                     now = time.monotonic()
                     sample = None
-                    if result.multi_hand_landmarks and len(result.multi_hand_landmarks) == 1:
+                    detected = result.multi_hand_landmarks or []
+                    for detected_hand in detected:
+                        mp.solutions.drawing_utils.draw_landmarks(rgb, detected_hand, mp.solutions.hands.HAND_CONNECTIONS)
+                    if len(detected) == 1:
                         hand = result.multi_hand_landmarks[0]
                         sample = extract(hand.landmark, now, self.settings)
-                        mp.solutions.drawing_utils.draw_landmarks(rgb, hand, mp.solutions.hands.HAND_CONNECTIONS)
                     with self.lock:
-                        self.latest = (now, sample, rgb)
+                        self.latest = (now, sample, rgb, len(detected))
         except Exception as exc:
             with self.lock:
                 self.error = str(exc)

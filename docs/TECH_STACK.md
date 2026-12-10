@@ -11,6 +11,7 @@ AirMouse is **native installable Windows desktop software**. It is not a website
 | QtGui / QPainter | Included with PySide6 | Camera display, practice cursor, vector gesture illustration and icon |
 | MediaPipe | 0.10.21 | Local hand detection and 21-point landmark estimation; packaged models |
 | OpenCV (`opencv-contrib-python`) | 4.11.0.86 | Webcam capture and frame conversion; Windows DirectShow backend |
+| cv2-enumerate-cameras | 1.4.0 | Named camera discovery using the same capture backend |
 | pynput | 1.8.1, Windows only | Native mouse/keyboard events and global start/stop shortcuts |
 | Python standard library | Bundled Python version | Dataclasses, JSON settings, paths, time, math, threading and synchronization |
 
@@ -21,7 +22,7 @@ AirMouse is **native installable Windows desktop software**. It is not a website
 | setuptools | >=75 in build metadata | Python package build and asset inclusion |
 | pip / venv | Build machine's Python tools | Isolated development/build environment and dependency installation |
 | PyInstaller | 6.12.0 | Packages the program, Python, libraries, model files and icon as a Windows application |
-| Inno Setup | 6 | Creates `AirMouse-Setup-0.1.0.exe`, per-user install, Start menu entry, optional desktop shortcut and uninstaller |
+| Inno Setup | 6 | Creates `AirMouse-Setup-0.1.1.exe`, per-user install, Start menu entry, optional desktop shortcut and uninstaller |
 | PowerShell | Windows build environment | Runs `scripts/build.ps1` |
 | pytest | 8.3.5 | Gesture logic, configuration, OS-adapter mocks and UI tests |
 | Git | Repository version control | Source history; never package local credentials or recordings |

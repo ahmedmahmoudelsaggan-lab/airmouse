@@ -128,3 +128,16 @@ def test_long_palm_then_mouse_resumes():
     e.update(frame(2,ring=True,little=True,thumb=True))
     assert e.update(frame(2.1)) == []
     assert e.enabled and e.armed
+
+
+def test_idle_missing_frames_do_not_report_hand_lost():
+    e = Engine()
+    assert e.update(None) == []
+    assert e.status == "Stopped"
+
+
+def test_slow_but_fresh_frames_do_not_stop_control():
+    e = ready()
+    e.update(Sample(.3,.51,.5))
+    assert e.enabled
+    assert e.status == "Tracking"

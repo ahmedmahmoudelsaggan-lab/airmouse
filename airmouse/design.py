@@ -1,10 +1,11 @@
 """AirMouse visual system. Presentation only; gesture and input code lives elsewhere."""
 from pathlib import Path
+from . import VERSION
 from PySide6.QtCore import Qt, QPointF, QRectF
 from PySide6.QtGui import QColor, QPainter, QPen, QPainterPath, QFont, QIcon, QPixmap
 from PySide6.QtWidgets import (QWidget, QFrame, QLabel, QVBoxLayout, QHBoxLayout,
     QGridLayout, QPushButton, QStackedWidget, QButtonGroup, QScrollArea, QCheckBox,
-    QProgressBar, QFormLayout, QSpinBox, QDoubleSpinBox, QComboBox)
+    QProgressBar, QFormLayout, QSpinBox, QDoubleSpinBox, QComboBox, QSlider)
 
 ASSET = Path(__file__).parent / "assets" / "airmouse.png"
 MINT = "#8ce8c3"
@@ -181,7 +182,7 @@ def shell(w):
     notes.addWidget(label("Your camera stays yours.\nNo uploads. No recordings.","muted",True))
     rail.addWidget(note)
     rail.addSpacing(12)
-    rail.addWidget(label("AirMouse  /  0.1 prototype","subtle"))
+    rail.addWidget(label(f"AirMouse  /  {VERSION} prototype","subtle"))
     outer.addWidget(sidebar)
     content=QWidget()
     area=QVBoxLayout(content)
@@ -220,10 +221,11 @@ def overview(w, Practice):
     cl.addLayout(title)
     w.video=CameraView()
     cl.addWidget(w.video,1)
+    w.pose_hint=label("Open camera to begin.","muted",True)
+    cl.addWidget(w.pose_hint)
     row=QHBoxLayout()
-    w.open_button=button("Open camera",w.open_camera,"primary")
+    w.open_button=button("Open camera",w.toggle_camera,"primary")
     row.addWidget(w.open_button)
-    row.addWidget(button("Close",w.close_camera,"quiet"))
     row.addStretch()
     row.addWidget(button("Calibrate hand range",w.calibrate))
     cl.addLayout(row)
@@ -233,9 +235,10 @@ def overview(w, Practice):
     row.addWidget(label("A space to practice","sectionTitle"))
     row.addStretch()
     w.practice_badge=label("NO DESKTOP INPUT","eyebrow")
-    row.addWidget(w.practice_badge)
+    row.addWidget(button("Start practice",w.start_practice,"secondary"))
     pl.addLayout(row)
-    pl.addWidget(label("Try moving, tapping and dragging before you go live.","muted"))
+    pl.addWidget(w.practice_badge)
+    pl.addWidget(label("Press Start practice, then move your hand in the mouse pose.","muted",True))
     w.practice=Practice()
     w.practice.setMinimumHeight(128)
     pl.addWidget(w.practice,1)
@@ -266,7 +269,7 @@ def overview(w, Practice):
     sl.addWidget(button("Show me how  →",lambda:w.tabs.setCurrentIndex(1),"secondary"))
     right.addWidget(setup)
     gestures,gl=card()
-    gl.addWidget(label("Your everyday gestures","sectionTitle"))
+    gl.addWidget(label("Your everyday gestures","sectionTitle",True))
     for title,sub in [("Move","Index + middle fingers extended"),("Click & drag","Tap your index. Hold to drag."),("Recenter","Open your palm. Move. Resume.")]:
         gl.addWidget(label(title,"smallHeading"))
         gl.addWidget(label(sub,"muted",True))
@@ -342,6 +345,30 @@ def tutorial(w):
     w.show_lesson()
 
 
+class PreferenceSlider(QWidget):
+    def __init__(self, low, high, value, left, right):
+        super().__init__()
+        self.low, self.high = low, high
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(3)
+        self.slider = QSlider(Qt.Horizontal)
+        self.slider.setRange(0, 1000)
+        self.setValue(value)
+        layout.addWidget(self.slider)
+        ends = QHBoxLayout()
+        ends.addWidget(label(left, "muted"))
+        ends.addStretch()
+        ends.addWidget(label(right, "muted"))
+        layout.addLayout(ends)
+
+    def value(self):
+        return float(self.low + self.slider.value()/1000*(self.high-self.low))
+
+    def setValue(self, value):
+        self.slider.setValue(round((value-self.low)/(self.high-self.low)*1000))
+
+
 def preferences(w):
     scroll=QScrollArea()
     scroll.setWidgetResizable(True)
@@ -351,47 +378,79 @@ def preferences(w):
     content.setContentsMargins(0,6,8,0)
     content.setSpacing(16)
     w.controls={}
-    groups=[("Camera & workspace",[("camera","Camera number",0,10,1)]),
-        ("Make movement feel right",[("sensitivity","Sensitivity",200,4000,100),("acceleration","Pointer acceleration",0,3,.1),("smoothing","Smoothing · seconds",.001,.2,.005),("scroll_speed","Scroll / zoom speed",5,100,5)]),
-        ("Fine-tune recognition",[("debounce","Click stability · seconds",.03,.25,.01),("finger_angle","Finger extension · degrees",110,175,1),("pinch_threshold","Pinch distance / palm size",.1,.7,.02)])]
-    for title,fields in groups:
-        panel,pl=card()
-        pl.addWidget(label(title,"sectionTitle"))
-        if title.startswith("Camera"):
-            pl.addWidget(label("0 is usually the default camera. Apply, then reopen your camera.","muted",True))
-        form=QFormLayout()
-        form.setVerticalSpacing(12)
-        form.setHorizontalSpacing(30)
-        for name,title,low,high,step in fields:
-            field=QSpinBox() if name=="camera" else QDoubleSpinBox()
-            if isinstance(field,QDoubleSpinBox):field.setDecimals(3)
-            field.setRange(low,high)
-            field.setSingleStep(step)
-            field.setValue(getattr(w.settings,name))
-            field.setMinimumWidth(220)
-            w.controls[name]=field
-            form.addRow(title,field)
-        pl.addLayout(form)
-        content.addWidget(panel)
     panel,pl=card()
-    pl.addWidget(label("Give each gesture a job","sectionTitle"))
+    pl.addWidget(label("Choose your camera","sectionTitle"))
+    w.camera_help=label("Looking for connected cameras…","muted",True)
+    pl.addWidget(w.camera_help)
+    camera=QComboBox()
+    camera.addItem(w.settings.camera_name or "Default camera", {"index":w.settings.camera,"name":w.settings.camera_name or "Default camera","path":w.settings.camera_path})
+    camera.setAccessibleName("Camera")
+    w.controls["camera"]=camera
+    row=QHBoxLayout()
+    row.addWidget(camera,1)
+    w.rescan_button=button("Refresh cameras",w.scan_cameras)
+    row.addWidget(w.rescan_button)
+    pl.addLayout(row)
+    mirror=QCheckBox("Mirror the preview like a selfie")
+    mirror.setChecked(w.settings.mirror)
+    w.controls["mirror"]=mirror
+    pl.addWidget(mirror)
+    pl.addWidget(label("You can use either your left or right hand. Keep just one hand in view while controlling.","muted",True))
+    content.addWidget(panel)
+    movement,ml=card()
+    ml.addWidget(label("How should the cursor feel?","sectionTitle"))
+    for name,title,help_text,low,high,left,right in [
+        ("sensitivity","Cursor speed","How far the cursor travels when you move your hand.",200,4000,"Slower","Faster"),
+        ("smoothing","Steady the cursor","Reduce shaking. A steadier cursor may feel slightly slower to respond.",.001,.2,"Responsive","Steadier"),
+        ("acceleration","Boost fast movements","Move your hand quickly to cover more of the screen.",0,3,"No boost","More boost"),
+        ("scroll_speed","Scrolling speed","How quickly pages move when you use a scrolling gesture.",5,100,"Slower","Faster")]:
+        ml.addWidget(label(title,"smallHeading"))
+        ml.addWidget(label(help_text,"muted",True))
+        field=PreferenceSlider(low,high,getattr(w.settings,name),left,right)
+        field.slider.setAccessibleName(title)
+        w.controls[name]=field
+        ml.addWidget(field)
+    content.addWidget(movement)
+    panel,pl=card()
+    pl.addWidget(label("Choose how you click","sectionTitle"))
+    pl.addWidget(label("Finger taps: bend your index to left-click; bend your middle finger to right-click. Hold a click to drag.","muted",True))
     form=QFormLayout()
     form.setVerticalSpacing(12)
-    for name,title,items in [("click_mode","Click style",["tap","pinch"]),("index_action","Index tap",["left","right","scroll","zoom","none"]),("middle_action","Middle tap",["right","left","scroll","zoom","none"]),("pinch_action","Pinch",["left","right","scroll","zoom","none"])]:
+    choices=[("Left click","left"),("Right click","right"),("Scroll a page","scroll"),("Zoom in / out","zoom"),("Do nothing","none")]
+    for name,title,items in [("click_mode","Click method",[("Tap fingers like mouse buttons","tap"),("Pinch thumb and index finger","pinch")]),("index_action","Index finger tap",choices),("middle_action","Middle finger tap",choices),("pinch_action","Thumb + index pinch",choices)]:
         field=QComboBox()
-        field.addItems(items)
-        field.setCurrentText(getattr(w.settings,name))
+        for text,value in items: field.addItem(text,value)
+        field.setCurrentIndex(field.findData(getattr(w.settings,name)))
+        field.setAccessibleName(title)
         w.controls[name]=field
         form.addRow(title,field)
     pl.addLayout(form)
-    for name,title in [("mirror","Mirror camera preview"),("horizontal_circle","Enable experimental desk-parallel circle to start")]:
-        field=QCheckBox(title)
-        field.setChecked(getattr(w.settings,name))
-        w.controls[name]=field
-        pl.addWidget(field)
+    pl.addWidget(label("For Scroll or Zoom, hold the assigned gesture and move your hand up or down.","muted",True))
     content.addWidget(panel)
-    content.addWidget(label("Applying settings stops control. Camera changes require recalibration.","muted",True))
-    content.addWidget(button("Apply preferences",w.apply_settings,"primary"))
+    advanced,al=card()
+    al.addWidget(label("Adjust recognition only if gestures are being misread.","muted",True))
+    for name,title,help_text,low,high,left,right in [
+        ("debounce","Ignore accidental taps","A longer hold helps reject brief, unintended finger movements.",.03,.25,"Quicker clicks","Fewer accidental clicks"),
+        ("finger_angle","Recognize straight fingers","How straight a finger must be before it counts as raised.",110,175,"More relaxed","Straighter"),
+        ("pinch_threshold","Pinch click distance","How close thumb and index must be to count as a pinch.",.1,.7,"Closer together","Further apart")]:
+        al.addWidget(label(title,"smallHeading"))
+        al.addWidget(label(help_text,"muted",True))
+        field=PreferenceSlider(low,high,getattr(w.settings,name),left,right)
+        field.slider.setAccessibleName(title)
+        w.controls[name]=field
+        al.addWidget(field)
+    circle=QCheckBox("Try the experimental circle gesture to start")
+    circle.setChecked(w.settings.horizontal_circle)
+    w.controls["horizontal_circle"]=circle
+    al.addWidget(circle)
+    al.addWidget(label("Raise your index finger and trace a circle parallel to the desk. Use Ctrl Alt S if this is unreliable.","muted",True))
+    advanced.hide()
+    toggle=button("Advanced gesture tuning",lambda checked:advanced.setVisible(checked),"quiet")
+    toggle.setCheckable(True)
+    content.addWidget(toggle)
+    content.addWidget(advanced)
+    content.addWidget(label("Saving stops control. Reopen the camera afterward; recalibrate if you changed cameras.","muted",True))
+    content.addWidget(button("Save preferences",w.apply_settings,"primary"))
     content.addStretch()
     scroll.setWidget(body)
     w.tabs.addTab(scroll,"Preferences")
@@ -426,11 +485,40 @@ def roadmap(w):
 
 
 def refresh(w):
-    running = bool(w.worker and w.worker.is_alive() and not w.worker.quit.is_set())
+    state = w.camera_state
+    running = state == "on"
+    w.open_button.setText({"off": "Open camera", "opening": "Cancel opening", "on": "Close camera", "closing": "Closing…"}[state])
+    w.open_button.setEnabled(state != "closing")
+    w.camera_badge.setText({"off": "CAMERA OFF", "opening": "OPENING", "on": "CAMERA ON", "closing": "CLOSING"}[state])
     w.practice_badge.setText("DESKTOP CONTROL ON" if w.output else "NO DESKTOP INPUT")
-    w.camera_badge.setText("CAMERA ON" if running else "CAMERA OFF")
-    w.status.setText(w.engine.status + (" · Desktop control" if w.output else " · Practice mode"))
-    w.setup_labels[0].setText("Camera connected" if running and w.last_frame else "Connect your camera")
+    if w.calibration is not None:
+        status = "Calibrating hand range"
+    elif not running:
+        status = {"off": "Camera is off", "opening": "Opening camera", "closing": "Closing camera"}[state]
+    elif w.engine.enabled:
+        status = w.engine.status
+    elif w.sample is not None:
+        status = "Hand detected — press Start"
+    elif w.engine.status.startswith("Hand lost"):
+        status = "Hand lost — show your hand, then press Start"
+    else:
+        status = "Show one hand to begin"
+    w.status.setText(status + (" · Desktop control" if w.output else " · Practice mode"))
+    s = w.sample
+    if not running:
+        hint = "Open camera to begin." if state == "off" else "Waiting for camera…"
+    elif s is None:
+        hint = "Two hands detected. Keep just one hand in view to control." if w.detected_hands > 1 else "No usable hand sample. Keep one hand fully visible."
+    elif s.palm:
+        hint = "Open palm detected — cursor paused for repositioning."
+    elif s.mouse and s.index and s.middle:
+        hint = "Mouse pose detected — move your hand." if w.engine.enabled else "Mouse pose detected — press Start to practice."
+    elif w.settings.click_mode == "pinch" and s.mouse:
+        hint = "Pinch mode: release thumb + index to arm, then pinch to click."
+    else:
+        hint = "Hand detected. Extend index + middle; curl ring + little fingers for mouse control."
+    w.pose_hint.setText(hint)
+    w.setup_labels[0].setText("Camera connected" if running else "Connect your camera")
     w.setup_labels[1].setText("Range calibrated" if w.settings.calibrated else "Find your range")
     w.setup_labels[2].setText("Walkthrough complete" if w.settings.tutorial_complete else "Learn the gestures")
 
@@ -469,6 +557,9 @@ QPushButton#quiet { background: transparent; border: 1px solid #354148; color: #
 QPushButton#nav { text-align: left; background: transparent; border: 1px solid transparent; padding: 12px 10px; color: #aab5b7; font-size: 12px; }
 QPushButton#nav:hover { background: #222d2c; }
 QPushButton#nav:checked { background: #293d34; border-color: #355347; color: #b6f2d5; }
+QSlider::groove:horizontal { height: 6px; background: #35443c; border-radius: 3px; }
+QSlider::sub-page:horizontal { background: #86cfa9; border-radius: 3px; }
+QSlider::handle:horizontal { background: #b7f1cf; width: 18px; margin: -6px 0; border-radius: 9px; }
 QSpinBox, QDoubleSpinBox, QComboBox { background: #11181b; border: 1px solid #3c4a4b; padding: 9px; border-radius: 6px; min-height: 18px; }
 QComboBox QAbstractItemView { background: #1c2829; color: #e9eeed; selection-background-color: #3c6250; }
 QCheckBox { spacing: 10px; padding: 3px 0; color: #c2cec7; font-size: 12px; }

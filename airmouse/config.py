@@ -20,7 +20,7 @@ def load():
             expected = getattr(defaults, field.name)
             if type(value) is type(expected):
                 setattr(defaults, field.name, value)
-        bounds = {"sensitivity": (200.,4000.), "acceleration": (0.,3.), "smoothing": (.001,.2), "debounce": (.03,.25), "pinch_threshold": (.1,.7), "finger_angle": (110.,175.), "scroll_speed": (5.,100.), "camera": (0,10)}
+        bounds = {"sensitivity": (200.,4000.), "acceleration": (0.,3.), "smoothing": (.001,.2), "debounce": (.03,.25), "pinch_threshold": (.1,.7), "finger_angle": (110.,175.), "scroll_speed": (5.,100.), "camera": (0,1000)}
         import math
         for key,(low,high) in bounds.items():
             value = getattr(defaults,key)

@@ -4,7 +4,7 @@ Control your Windows cursor with your hand and a webcam.
 
 AirMouse is a local-first Windows desktop prototype for relative mouse movement, finger-tap or pinch clicks, dragging, scrolling and application-supported zoom. It includes configurable gestures, a replayable tutorial, a practice cursor and guided movement-range calibration.
 
-**Working name · version 0.1.0 · Windows 11 x64 target.** **Prototype, not yet validated on a real Windows camera or distributed as a tested installer.**
+**Working name · version 0.1.1 · Windows 11 x64 target.** **Prototype: initial Windows user testing exposed camera/session problems; 0.1.1 addresses these and requires hardware retesting.**
 
 ![AirMouse prototype interface](docs/gui-overview-v2.png)
 
@@ -19,15 +19,15 @@ AirMouse is a local-first Windows desktop prototype for relative mouse movement,
 
 ## Install the Windows app
 
-The end-user delivery is **AirMouse-Setup-0.1.0.exe**. It bundles Python, the libraries and hand-tracking models; users do not need to install Python or use a terminal.
+The end-user delivery is **AirMouse-Setup-0.1.1.exe**. It bundles Python, the libraries and hand-tracking models; users do not need to install Python or use a terminal.
 
-The [successful Windows build](https://github.com/ahmedmahmoudelsaggan-lab/airmouse/actions/runs/48572730440) provides the `AirMouse-Windows-prototype` artifact. Open that run and download the artifact. Extract the ZIP, run the setup executable, and launch AirMouse from the Start menu. Setup installs for the current user and includes an uninstaller and an optional desktop shortcut.
+The latest successful [Windows build](https://github.com/ahmedmahmoudelsaggan-lab/airmouse/actions/workflows/windows.yml) provides the `AirMouse-Windows-prototype` artifact. Open that run and download the artifact. Extract the ZIP, run the setup executable, and launch AirMouse from the Start menu. Setup installs for the current user and includes an uninstaller and an optional desktop shortcut.
 
 A successful build is not hardware certification: the prototype still needs real-camera and clean-machine Windows testing. Build and validation status is tracked in [VALIDATION.md](docs/VALIDATION.md).
 
 ## Run from source (developers)
 
-Clone this repository into `D:\airmouse`, or extract the source there. Development setup requires **64-bit Python 3.12**; the planned packaged installer bundles Python and models so end users will not need it.
+Clone this repository into `D:\airmouse`, or extract the source there. Development setup requires **64-bit Python 3.12**; the packaged installer bundles Python and models so end users will not need it.
 
 ```powershell
 git clone https://github.com/ahmedmahmoudelsaggan-lab/airmouse.git D:\airmouse
@@ -40,9 +40,9 @@ py -3.12 -m venv .venv
 Installation downloads dependencies; camera processing at runtime stays local. Models ship inside the MediaPipe package; the app has no network client, analytics, video recording or telemetry. No administrator privileges or elevated input injection.
 
 1. Complete the built-in tutorial.
-2. Select a camera number in Settings (0 normally means the default camera), Apply, then Open camera.
+2. Choose your camera by name in Preferences, Save preferences, then Open camera.
 3. Calibrate your comfortable horizontal and vertical movement range for five seconds.
-4. Start in Practice with one hand visible. Tune settings there.
+4. Press Start practice with one hand visible (either left or right). Tune settings there.
 5. Enable Windows desktop control and press **Ctrl + Alt + S**. **Ctrl + Alt + X** stops.
 
 ## Controls
@@ -60,7 +60,7 @@ Installation downloads dependencies; camera processing at runtime stays local. M
 | Gesture mapped to Scroll or Zoom, then vertical movement | Wheel or Ctrl + wheel |
 | Index-only desk-parallel circle (opt-in experimental) | Start |
 
-Gesture mappings offer left, right, scroll, zoom or none. Pinch mode defaults to left-click; finger mode defaults to left/right. A gesture mapped to scrolling replaces that gesture's click action. Simultaneous scroll and zoom mappings are allowed but not recommended. Camera loss, multiple visible hands, large tracking jumps, stale frames and shutdown release held mouse buttons. Hand loss requires deliberate restart. Desktop control is always disabled at launch. The app must remain open; minimize it to keep controlling.
+Gesture mappings offer left, right, scroll, zoom or none. Pinch mode defaults to left-click; finger mode defaults to left/right. A gesture mapped to scrolling replaces that gesture's click action. Simultaneous scroll and zoom mappings are allowed but not recommended. Camera loss, multiple visible hands, large tracking jumps, stale frames and shutdown release held mouse buttons. Brief tracking loss pauses and reanchors; sustained loss requires deliberate restart. Desktop control is always disabled at launch. The app must remain open; minimize it to keep controlling.
 
 ## Build an installer
 
@@ -70,7 +70,7 @@ On Windows, install Python 3.12 and Inno Setup 6, then run:
 powershell -File scripts\build.ps1
 ```
 
-This runs tests, packages the app with PyInstaller and generates `dist\installer\AirMouse-Setup-0.1.0.exe`. A GitHub Actions workflow performs the same build on Windows. Check the repository’s [Actions page](https://github.com/ahmedmahmoudelsaggan-lab/airmouse/actions) for build status and installer artifacts from successful Windows runs. A build artifact still requires real Windows camera/input testing before release. No installer executable has been validated on the development machine. Builds are unsigned until code signing is configured.
+This runs tests, packages the app with PyInstaller and generates `dist\installer\AirMouse-Setup-0.1.1.exe`. A GitHub Actions workflow performs the same build on Windows. Check the repository’s [Actions page](https://github.com/ahmedmahmoudelsaggan-lab/airmouse/actions) for build status and installer artifacts from successful Windows runs. A build artifact still requires real Windows camera/input testing before release. No installer executable has been validated on the development machine. Builds are unsigned until code signing is configured.
 
 ## Test and review
 
@@ -85,7 +85,7 @@ The pure gesture engine can be reviewed independently in `airmouse/core.py`; cam
 
 - Webcam geometry matters. Calibration tunes movement gain; it does **not** recover arbitrary camera rotation or make every placement equivalent.
 - Finger taps are inferred from joint angles, not physical contact. Depth-based circles are experimental and disabled by default.
-- Camera enumeration currently uses device numbers; standard Windows camera capture is required. Insta360 Link support depends on its driver and has not been tested.
+- Camera selection lists device names; standard Windows DirectShow camera capture is required. Insta360 Link support depends on its driver and has not been tested.
 - Standard Windows 11 x64 is the initial target. ARM, older Windows, low-end hardware, multiple monitors and DPI combinations need validation. No claim that this runs on every PC.
 - Existing mouse/keyboard accessibility settings affect behavior. App zoom support varies. Elevated windows may reject normal-privilege input.
 - Dependency versions are pinned at the direct level; a fully locked, audited release dependency set and license notices remain release gates.
@@ -95,7 +95,7 @@ The pure gesture engine can be reviewed independently in `airmouse/core.py`; cam
 
 See the [roadmap](docs/ROADMAP.md) for release gates and requested future features: custom recorded gestures, local recognition training, command and PC-action recording, two-hand control, typing, improved camera calibration and potential rebranding.
 
-Validation results: [23 passing checks and remaining hardware work](docs/VALIDATION.md). Source, tests, build recipes and documentation belong in Git; local settings, credentials, recordings and generated installers do not. The `.gitignore` reflects that policy. No software license has been selected yet.
+Validation results: [Automated checks and remaining hardware work](docs/VALIDATION.md). Source, tests, build recipes and documentation belong in Git; local settings, credentials, recordings and generated installers do not. The `.gitignore` reflects that policy. No software license has been selected yet.
 
 ## Design and technical reference
 

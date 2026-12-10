@@ -1,6 +1,14 @@
 # Change history
 
-## Unreleased
+## 0.1.1 — 2026-12-10
+- Fixed camera open/close state, stale opening notices and competing status updates.
+- Made calibration finish on a timer, including missing-frame failure cases.
+- Added a dedicated Start practice action, pose guidance and tracking-loss recovery without cursor jumps.
+- Switched to the full hand model with a lower detection threshold; either hand is accepted, with one controlling hand at a time. Real-camera retesting remains required.
+- Replaced camera numbers with named-device discovery and refresh; simplified preferences with explained sliders and optional advanced controls.
+- Added camera/session and mirrored-pose regressions, plus a packaged Windows smoke test.
+
+## Interface and delivery updates
 - Redesigned the Qt interface with graphite/mint styling, sidebar navigation, guided setup cards, an illustrated tutorial and grouped preferences.
 - Kept a stop-control button accessible across screens; made the overview scroll at smaller window sizes.
 - Added an app-icon concept and wired icon/assets into app and Windows packaging.

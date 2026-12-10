@@ -29,3 +29,9 @@ At initial validation, GitHub repository creation and upload were pending. The u
 - Artifact SHA-256: `6bda4f7b130241f748cc6069a32ac1442fcb1ab7c7fd417ef0569b2353f28e4c`.
 - The build emitted warnings about optional MediaPipe converter imports, hidden modules and Windows API-set DLL resolution. Successful compilation does not prove all runtime dependencies; packaged-app launch and clean-machine validation are still required.
 - No installer execution or real camera/mouse injection was performed in CI. Builds remain unsigned prototypes.
+
+## 0.1.1 regression update
+
+43 automated checks pass on Linux, including camera state transitions, stale frames, brief and sustained hand loss, calibration deadlines, practice movement, camera selection and output failure recovery. The source smoke test loads Qt, camera enumeration and the full MediaPipe hand model. The Windows build also runs that smoke test against the packaged executable.
+
+Synthetic mirrored-hand tests verify pose symmetry; they do not prove right-hand detection accuracy on a physical camera. Real Windows camera selection, hand tracking, input and upgrade behavior remain user retest items in PC_TESTING.md.
