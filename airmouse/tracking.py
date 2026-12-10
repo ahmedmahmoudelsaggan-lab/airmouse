@@ -1,0 +1,72 @@
+"""Camera frames remain in memory; the worker publishes only its latest frame."""
+import math
+import threading
+import time
+from .core import Sample
+
+
+def finger_angle(a, b, c):
+    u, v = [a[i]-b[i] for i in range(3)], [c[i]-b[i] for i in range(3)]
+    denominator = math.sqrt(sum(x*x for x in u)*sum(x*x for x in v))
+    return math.degrees(math.acos(max(-1, min(1, sum(x*y for x, y in zip(u, v))/max(1e-9, denominator)))))
+
+
+def extract(landmarks, t, settings):
+    p = [(v.x, v.y, v.z) for v in landmarks]
+    extended = [finger_angle(p[a], p[b], p[c]) > settings.finger_angle for a,b,c in [(1,2,4),(5,6,8),(9,10,12),(13,14,16),(17,18,20)]]
+    size = max(.01, math.dist(p[0], p[9]))
+    pinch = math.dist(p[4], p[8])/size < settings.pinch_threshold
+    # Palm anchor is less affected by finger tapping than the fingertip.
+    x = sum(p[i][0] for i in (0,5,9,13,17))/5
+    y = sum(p[i][1] for i in (0,5,9,13,17))/5
+    return Sample(t, x, y, *extended[1:], extended[0], pinch, p[8][0], p[8][2])
+
+
+class CameraWorker(threading.Thread):
+    def __init__(self, settings):
+        super().__init__(daemon=True)
+        self.settings = settings
+        self.quit = threading.Event()
+        self.lock = threading.Lock()
+        self.latest = None
+        self.error = ""
+
+    def read(self):
+        with self.lock:
+            return self.latest, self.error
+
+    def run(self):
+        import cv2
+        import mediapipe as mp
+        import sys
+        cap = None
+        try:
+            cap = cv2.VideoCapture(self.settings.camera, cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY)
+            cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+            cap.set(cv2.CAP_PROP_FPS, 30)
+            if not cap.isOpened():
+                raise RuntimeError("Camera could not open. Check Windows camera permissions, close other camera apps, or try another camera number.")
+            with mp.solutions.hands.Hands(max_num_hands=2, model_complexity=0, min_detection_confidence=.65, min_tracking_confidence=.65) as hands:
+                while not self.quit.is_set():
+                    ok, frame = cap.read()
+                    if not ok:
+                        raise RuntimeError("Camera disconnected or stopped delivering frames.")
+                    if self.settings.mirror:
+                        frame = cv2.flip(frame, 1)
+                    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                    result = hands.process(rgb)
+                    now = time.monotonic()
+                    sample = None
+                    if result.multi_hand_landmarks and len(result.multi_hand_landmarks) == 1:
+                        hand = result.multi_hand_landmarks[0]
+                        sample = extract(hand.landmark, now, self.settings)
+                        mp.solutions.drawing_utils.draw_landmarks(rgb, hand, mp.solutions.hands.HAND_CONNECTIONS)
+                    with self.lock:
+                        self.latest = (now, sample, rgb)
+        except Exception as exc:
+            with self.lock:
+                self.error = str(exc)
+        finally:
+            if cap is not None:
+                cap.release()
