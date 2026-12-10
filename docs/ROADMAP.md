@@ -34,5 +34,14 @@ Status: prototype source implemented; real-device validation pending. Never remo
 - [ ] Multi-monitor selection, DPI-aware gain and accessibility testing.
 - [ ] Rename application and refresh branding before release if desired.
 
+## Future architecture — Rust + Slint
+- [ ] Migrate the application core to Rust and the desktop interface to Slint after validating the current Windows prototype.
+- [ ] Evaluate local hand-tracking model integration, model licenses, and Slint distribution licensing.
+- [ ] Preserve gesture behavior, remapping, calibration, keyboard shortcuts, clutching and fail-safe button release.
+- [ ] Benchmark latency, CPU/RAM usage, installer size and recognition accuracy against the Python/Qt baseline.
+- [ ] Deliver a Windows installer with settings migration, feature parity and regression tests.
+
+Current priority: test the existing installer on the owner's Windows PC. Migration is backlog work, not started.
+
 ## Chosen tradeoffs
 The first calibration estimates comfortable range, not camera extrinsics. A monocular camera cannot guarantee position-independent depth or universal touch accuracy. Custom training and macros are deliberately absent from the prototype. No arbitrary shell command mapping exists. Camera loss disables rather than automatically resuming. Two visible hands disable input to avoid ambiguous selection.
