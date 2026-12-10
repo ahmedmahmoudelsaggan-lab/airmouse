@@ -9,7 +9,7 @@ Status: prototype source implemented; real-device validation pending. Never remo
 - [x] Guided range calibration, remapping and tuning controls.
 - [x] Windows installer recipe and CI build configuration.
 - [x] Create the GitHub repository (public at the owner’s request).
-- [ ] Upload the prototype and verify the remote files.
+- [x] Upload the prototype and verify the remote files.
 - [ ] Build and test installer on clean Windows 11 x64 without Python installed.
 - [ ] Validate real taps, right-click, double-click, drag and clutch across users.
 - [ ] Validate hotkeys while other apps have focus; unplug camera during drag; sleep/resume.
