@@ -41,3 +41,5 @@ Windows run [48655094686](https://github.com/ahmedmahmoudelsaggan-lab/airmouse/a
 ## 0.1.2 regression update
 
 53 checks pass in Linux development, including gesture-only start/stop through the UI session, intermediate finger closure during stop, initial pointing before a circle, click/drag/scroll/zoom feedback, left/right hand selection with mirror correction, low-confidence rejection and upgrade preferences. The source application smoke test passes. Tests use synthetic samples and mocked handedness; they do not establish real-camera gesture accuracy or physical handedness classification. Windows packaging and hardware retest are separate checks.
+
+Windows run [48785103005](https://github.com/ahmedmahmoudelsaggan-lab/airmouse/actions/runs/48785103005) succeeded on 2026-12-11. All 53 tests passed, as did the packaged Qt/camera-enumeration/full-hand-model self-test. Installer: `AirMouse-Setup-0.1.2.exe`. Artifact ZIP SHA-256: `d57185db086391f903738b057d5b3cd23ea93174dded7a4d2fde81f8900a426f`. Gesture accuracy and anatomical hand classification on the user’s camera remain unverified.

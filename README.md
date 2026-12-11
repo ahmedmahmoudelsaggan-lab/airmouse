@@ -21,7 +21,7 @@ AirMouse is a local-first Windows desktop prototype for relative mouse movement,
 
 The end-user delivery is **AirMouse-Setup-0.1.2.exe**. It bundles Python, the libraries and hand-tracking models; users do not need to install Python or use a terminal.
 
-The latest successful [Windows build](https://github.com/ahmedmahmoudelsaggan-lab/airmouse/actions/workflows/windows.yml) provides the `AirMouse-Windows-prototype` artifact. Open that run and download the artifact. Extract the ZIP, run the setup executable, and launch AirMouse from the Start menu. Setup installs for the current user and includes an uninstaller and an optional desktop shortcut.
+The [verified 0.1.2 Windows build](https://github.com/ahmedmahmoudelsaggan-lab/airmouse/actions/runs/48785103005) provides the `AirMouse-Windows-prototype` artifact. Open that run and download the artifact. Extract the ZIP, run the setup executable, and launch AirMouse from the Start menu. Setup installs for the current user and includes an uninstaller and an optional desktop shortcut.
 
 A successful build is not hardware certification: the prototype still needs real-camera and clean-machine Windows testing. Build and validation status is tracked in [VALIDATION.md](docs/VALIDATION.md).
 
