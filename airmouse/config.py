@@ -30,6 +30,8 @@ def load():
         for key in ("index_action", "middle_action", "pinch_action"):
             if getattr(defaults,key) not in ("left","right","scroll","zoom","none"):
                 setattr(defaults,key,getattr(Settings(),key))
+        if defaults.controlling_hand not in ("left", "right"):
+            defaults.controlling_hand = "left"
         if defaults.click_mode not in ("tap","pinch"):
             defaults.click_mode = "tap"
     except (OSError, ValueError, TypeError):

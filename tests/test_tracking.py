@@ -21,3 +21,22 @@ def test_camera_import_failure_is_reported(monkeypatch):
     worker=CameraWorker(Settings())
     worker.run()
     assert worker.error
+
+
+def test_selected_left_hand_ignores_order_and_mirror_setting():
+    from airmouse.tracking import select_hand
+    def result(labels):
+        return SimpleNamespace(multi_handedness=[SimpleNamespace(classification=[SimpleNamespace(label=label,score=.98)]) for label in labels])
+    assert select_hand(result(['Right','Left']),Settings())==1
+    assert select_hand(result(['Left','Right']),Settings())==0
+    assert select_hand(result(['Right']),Settings()) is None
+    assert select_hand(result(['Left']),Settings())==0
+    assert select_hand(result(['Left','Right']),Settings(mirror=False))==1
+    assert select_hand(result(['Right','Left']),Settings(controlling_hand='right'))==0
+    assert select_hand(result(['Left','Left']),Settings()) is None
+
+
+def test_low_confidence_selected_hand_does_not_control():
+    from airmouse.tracking import select_hand
+    result=SimpleNamespace(multi_handedness=[SimpleNamespace(classification=[SimpleNamespace(label='Left',score=.55)])])
+    assert select_hand(result,Settings()) is None

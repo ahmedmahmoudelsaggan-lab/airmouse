@@ -22,7 +22,8 @@ class Settings:
     camera: int = 0
     camera_name: str = ""
     camera_path: str = ""
-    horizontal_circle: bool = False  # experimental, opt-in
+    gesture_start: bool = True
+    controlling_hand: str = "left"
     calibrated: bool = False
     tutorial_complete: bool = False
     scroll_speed: float = 35.0
@@ -44,7 +45,7 @@ class Sample:
 
     @property
     def palm(self):
-        return self.index and self.middle and self.ring and self.little and self.thumb
+        return self.index and self.middle and self.ring and self.little
 
     @property
     def fist(self):
@@ -68,29 +69,33 @@ class CircleDetector:
         self.points.clear()
 
     def update(self, s):
+        if self.points and s.t-self.points[-1][0] > TRACKING_TIMEOUT:
+            self.reset()
         if not s.pointing:
             self.reset()
             return False
         self.points.append((s.t, s.tip_x, s.tip_z))
-        while self.points and s.t - self.points[0][0] > 2.5:
+        while self.points and s.t-self.points[0][0] > 3.0:
             self.points.popleft()
-        if len(self.points) < 16 or s.t - self.points[0][0] < 0.65:
-            return False
         pts = list(self.points)
-        xs, zs = [p[1] for p in pts], [p[2] for p in pts]
-        width, depth = max(xs)-min(xs), max(zs)-min(zs)
-        if width < 0.035 or depth < 0.025:
-            return False
-        normalized = [((x-min(xs))/width-.5, (z-min(zs))/depth-.5) for _, x, z in pts]
-        if math.dist(normalized[0], normalized[-1]) > .32:
-            return False
-        angles = [math.atan2(z, x) for x, z in normalized]
-        turns = [math.atan2(math.sin(b-a), math.cos(b-a)) for a, b in zip(angles, angles[1:])]
-        winding = abs(sum(turns))
-        if winding > 5.4 and sum(abs(v) for v in turns) < 9.5:
-            self.reset()
-            return True
+        for start in range(0, max(0, len(pts)-15), 2):
+            loop = pts[start:]
+            if not .65 <= loop[-1][0]-loop[0][0] <= 2.5:
+                continue
+            xs, zs = [p[1] for p in loop], [p[2] for p in loop]
+            width, depth = max(xs)-min(xs), max(zs)-min(zs)
+            if width < .035 or depth < .025:
+                continue
+            normalized = [((x-min(xs))/width-.5, (z-min(zs))/depth-.5) for _,x,z in loop]
+            if math.dist(normalized[0], normalized[-1]) > .32:
+                continue
+            angles = [math.atan2(z,x) for x,z in normalized]
+            turns = [math.atan2(math.sin(b-a),math.cos(b-a)) for a,b in zip(angles,angles[1:])]
+            if abs(sum(turns)) > 5.4 and sum(abs(v) for v in turns) < 9.5:
+                self.reset()
+                return True
         return False
+
 
 
 class Engine:
@@ -157,8 +162,8 @@ class Engine:
             self.circle.reset()
             return self.lost() if self.enabled else []
         if not self.enabled:
-            if self.settings.horizontal_circle and self.circle.update(s):
-                return self.start()
+            if self.settings.gesture_start and self.circle.update(s):
+                return self.start() + [("feedback", "Start gesture detected")]
             return []
         if self.previous and (s.t <= self.previous.t or s.t-self.previous.t > TRACKING_TIMEOUT):
             return self.lost()
@@ -171,11 +176,11 @@ class Engine:
             self.status = "Clutched — reposition your hand"
             return events
         if self.palm_at is not None:
-            if s.fist and s.t-self.palm_at < 1.2:
-                return self.stop()
-            if s.t-self.palm_at >= 1.2 or (s.index and s.middle and s.mouse):
+            if s.fist and s.t-self.palm_at < 2.0:
+                return self.stop() + [("feedback", "Stop gesture detected")]
+            if s.t-self.palm_at >= 2.0:
                 self.palm_at = None
-            else:
+            elif not (s.index and s.middle and s.mouse):
                 return []
         if not s.mouse:
             events = self._release()

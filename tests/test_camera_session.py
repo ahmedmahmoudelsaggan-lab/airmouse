@@ -258,3 +258,21 @@ def test_failed_output_detaches_without_recursive_dispatch(session):
     w.dispatch([])
     assert closed and w.output is None and not w.engine.enabled
     assert w.notice.text()=="Input unavailable"
+
+
+def test_gestures_start_and_stop_practice_without_buttons(session):
+    import math
+    w,_,_,feed=session
+    for i in range(41):
+        angle=2*math.pi*i/40
+        feed(10+i*.03,middle=False,tip_x=.5+.04*math.cos(angle),tip_z=.04*math.sin(angle))
+    assert w.engine.enabled
+    assert 'Start gesture detected' in w.practice.history
+    feed(11.3)
+    feed(11.4,x=.52)
+    feed(11.5,ring=True,little=True,thumb=False)
+    feed(11.6)
+    feed(11.7,index=False,middle=False)
+    assert not w.engine.enabled
+    assert w.practice.message=='Stop gesture detected'
+    assert w.output is None

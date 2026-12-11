@@ -141,3 +141,35 @@ def test_slow_but_fresh_frames_do_not_stop_control():
     e.update(Sample(.3,.51,.5))
     assert e.enabled
     assert e.status == "Tracking"
+
+
+def test_stop_sequence_survives_intermediate_mouse_pose_and_thumb_noise():
+    e=ready()
+    e.update(frame(.1,ring=True,little=True,thumb=False))
+    e.update(frame(.2))  # ring and little often close before index and middle
+    e.update(frame(.3,index=False))
+    events=e.update(frame(.4,index=False,middle=False))
+    assert not e.enabled
+    assert ('feedback','Stop gesture detected') in events
+    assert not e.held
+
+
+def test_start_circle_after_pointing_idle_without_manual_start():
+    e=Engine()
+    for i in range(30):
+        e.update(frame(i*.03,middle=False,tip_x=.5,tip_z=0))
+    events=[]
+    for i in range(41):
+        angle=2*math.pi*i/40
+        events+=e.update(frame(.9+i*.03,middle=False,tip_x=.5+.04*math.cos(angle),tip_z=.04*math.sin(angle)))
+    assert e.enabled and not e.held
+    assert ('feedback','Start gesture detected') in events
+
+
+def test_disabled_start_and_incomplete_circle_do_not_activate():
+    for setting in [Settings(gesture_start=False),Settings()]:
+        e=Engine(setting)
+        for i in range(41):
+            angle=(2*math.pi if not setting.gesture_start else math.pi)*i/40
+            e.update(frame(i*.03,middle=False,tip_x=.5+.04*math.cos(angle),tip_z=.04*math.sin(angle)))
+        assert not e.enabled

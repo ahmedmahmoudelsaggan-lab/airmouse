@@ -37,3 +37,7 @@ At initial validation, GitHub repository creation and upload were pending. The u
 Synthetic mirrored-hand tests verify pose symmetry; they do not prove right-hand detection accuracy on a physical camera. Real Windows camera selection, hand tracking, input and upgrade behavior remain user retest items in PC_TESTING.md.
 
 Windows run [48655094686](https://github.com/ahmedmahmoudelsaggan-lab/airmouse/actions/runs/48655094686) succeeded on 2026-12-10: all 43 tests passed and the packaged executable smoke test passed for Qt, named camera enumeration and the full hand model. The installer is AirMouse-Setup-0.1.1.exe. Artifact ZIP SHA-256: `11abea32d3beadf5824a1cebe1c79f79751aa675935b03f15a337317e3adc9bc`. The initial attempt caught missing camera-enumeration DLLs; a PyInstaller hook now bundles the adjacent Windows libraries. No physical camera is attached to the CI runner.
+
+## 0.1.2 regression update
+
+53 checks pass in Linux development, including gesture-only start/stop through the UI session, intermediate finger closure during stop, initial pointing before a circle, click/drag/scroll/zoom feedback, left/right hand selection with mirror correction, low-confidence rejection and upgrade preferences. The source application smoke test passes. Tests use synthetic samples and mocked handedness; they do not establish real-camera gesture accuracy or physical handedness classification. Windows packaging and hardware retest are separate checks.

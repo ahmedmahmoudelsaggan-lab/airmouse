@@ -22,3 +22,18 @@ def test_invalid_config_is_safe(tmp_path,monkeypatch):
     assert settings.click_mode == "tap"
     path.write_text("[]")
     assert config.load() == Settings()
+
+
+def test_upgrade_enables_requested_gesture_start_and_preserves_new_preference(tmp_path,monkeypatch):
+    import json
+    from airmouse import config
+    monkeypatch.setenv('LOCALAPPDATA',str(tmp_path))
+    path=config.config_path()
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({'horizontal_circle':False,'controlling_hand':'invalid'}))
+    settings=config.load()
+    assert settings.gesture_start and settings.controlling_hand=='left'
+    settings.gesture_start=False
+    settings.controlling_hand='right'
+    config.save(settings)
+    assert not config.load().gesture_start and config.load().controlling_hand=='right'

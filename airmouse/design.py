@@ -240,7 +240,7 @@ def overview(w, Practice):
     pl.addWidget(w.practice_badge)
     pl.addWidget(label("Press Start practice, then move your hand in the mouse pose.","muted",True))
     w.practice=Practice()
-    w.practice.setMinimumHeight(128)
+    w.practice.setMinimumHeight(280)
     pl.addWidget(w.practice,1)
     left.addWidget(practice,2)
     columns.addLayout(left,7)
@@ -280,7 +280,7 @@ def overview(w, Practice):
     columns.addLayout(right,4)
     workspace=QWidget()
     workspace.setLayout(columns)
-    workspace.setMinimumHeight(650)
+    workspace.setMinimumHeight(850)
     workspace_scroll=QScrollArea()
     workspace_scroll.setWidgetResizable(True)
     workspace_scroll.setFrameShape(QFrame.NoFrame)
@@ -395,7 +395,19 @@ def preferences(w):
     mirror.setChecked(w.settings.mirror)
     w.controls["mirror"]=mirror
     pl.addWidget(mirror)
-    pl.addWidget(label("You can use either your left or right hand. Keep just one hand in view while controlling.","muted",True))
+    pl.addWidget(label("Which hand controls the cursor?","smallHeading"))
+    hand_choice=QComboBox()
+    hand_choice.addItem("Left hand", "left")
+    hand_choice.addItem("Right hand", "right")
+    hand_choice.setCurrentIndex(hand_choice.findData(w.settings.controlling_hand))
+    w.controls["controlling_hand"]=hand_choice
+    pl.addWidget(hand_choice)
+    pl.addWidget(label("Only this hand controls the cursor, even when both hands are visible. The other hand is ignored.","muted",True))
+    circle=QCheckBox("Start control with the index-circle gesture")
+    circle.setChecked(w.settings.gesture_start)
+    w.controls["gesture_start"]=circle
+    pl.addWidget(circle)
+    pl.addWidget(label("Start: raise only your index and draw a circle parallel to your desk in 1–2 seconds. Stop: open your palm, then close your fist within 2 seconds. Camera must be open. Keyboard fallback: Ctrl Alt S / Ctrl Alt X.","muted",True))
     content.addWidget(panel)
     movement,ml=card()
     ml.addWidget(label("How should the cursor feel?","sectionTitle"))
@@ -439,11 +451,6 @@ def preferences(w):
         field.slider.setAccessibleName(title)
         w.controls[name]=field
         al.addWidget(field)
-    circle=QCheckBox("Try the experimental circle gesture to start")
-    circle.setChecked(w.settings.horizontal_circle)
-    w.controls["horizontal_circle"]=circle
-    al.addWidget(circle)
-    al.addWidget(label("Raise your index finger and trace a circle parallel to the desk. Use Ctrl Alt S if this is unreliable.","muted",True))
     advanced.hide()
     toggle=button("Advanced gesture tuning",lambda checked:advanced.setVisible(checked),"quiet")
     toggle.setCheckable(True)
@@ -508,15 +515,19 @@ def refresh(w):
     if not running:
         hint = "Open camera to begin." if state == "off" else "Waiting for camera…"
     elif s is None:
-        hint = "Two hands detected. Keep just one hand in view to control." if w.detected_hands > 1 else "No usable hand sample. Keep one hand fully visible."
+        hint = f"Show your {w.settings.controlling_hand} hand clearly. The other hand does not control the cursor."
     elif s.palm:
-        hint = "Open palm detected — cursor paused for repositioning."
+        hint = "Open palm detected — close your fist within 2 seconds to stop, or resume mouse pose."
+    elif s.pointing and not w.engine.enabled:
+        hint = "Index raised — draw a circle parallel to your desk to start." if w.settings.gesture_start else "Gesture start is off. Enable it in Preferences or press Start."
     elif s.mouse and s.index and s.middle:
         hint = "Mouse pose detected — move your hand." if w.engine.enabled else "Mouse pose detected — press Start to practice."
     elif w.settings.click_mode == "pinch" and s.mouse:
         hint = "Pinch mode: release thumb + index to arm, then pinch to click."
     else:
         hint = "Hand detected. Extend index + middle; curl ring + little fingers for mouse control."
+    if s is not None:
+        hint = w.settings.controlling_hand.title()+" hand selected · "+hint
     w.pose_hint.setText(hint)
     w.setup_labels[0].setText("Camera connected" if running else "Connect your camera")
     w.setup_labels[1].setText("Range calibrated" if w.settings.calibrated else "Find your range")

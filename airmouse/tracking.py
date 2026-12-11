@@ -22,6 +22,20 @@ def extract(landmarks, t, settings):
     return Sample(t, x, y, *extended[1:], extended[0], pinch, p[8][0], p[8][2])
 
 
+def select_hand(result, settings):
+    """MediaPipe labels assume selfie-mirrored input; keep anatomical selection stable."""
+    candidates = []
+    for i, handedness in enumerate(result.multi_handedness or []):
+        classification = handedness.classification[0]
+        label = classification.label.lower()
+        if not settings.mirror:
+            label = {"left": "right", "right": "left"}.get(label, label)
+        if label == settings.controlling_hand and classification.score >= .7:
+            candidates.append(i)
+    # Ambiguous duplicate labels must not silently switch to another hand.
+    return candidates[0] if len(candidates) == 1 else None
+
+
 class CameraWorker(threading.Thread):
     def __init__(self, settings):
         super().__init__(daemon=True)
@@ -61,8 +75,9 @@ class CameraWorker(threading.Thread):
                     detected = result.multi_hand_landmarks or []
                     for detected_hand in detected:
                         mp.solutions.drawing_utils.draw_landmarks(rgb, detected_hand, mp.solutions.hands.HAND_CONNECTIONS)
-                    if len(detected) == 1:
-                        hand = result.multi_hand_landmarks[0]
+                    selected = select_hand(result, self.settings)
+                    if selected is not None and selected < len(detected):
+                        hand = detected[selected]
                         sample = extract(hand.landmark, now, self.settings)
                     with self.lock:
                         self.latest = (now, sample, rgb, len(detected))

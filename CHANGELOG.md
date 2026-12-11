@@ -1,5 +1,12 @@
 # Change history
 
+## 0.1.2 — 2026-12-11
+- Added visible practice action history, completed single/double clicks, drag/release, scrolling and zoom previews, and start/stop feedback.
+- Enabled circle-to-start by default with an accessible preference; recognition now tolerates an initial pointing pause.
+- Made palm-to-fist stop tolerate thumb-angle noise and intermediate finger-closing poses, with a two-second completion window.
+- Added anatomical Left/Right hand selection (Left default), including mirror correction; the unselected hand never takes over.
+- Added regression coverage for gesture activation, hand selection, preference migration and practice feedback.
+
 ## 0.1.1 — 2026-12-10
 - Fixed camera open/close state, stale opening notices and competing status updates.
 - Made calibration finish on a timer, including missing-frame failure cases.

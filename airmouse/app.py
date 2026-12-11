@@ -1,7 +1,7 @@
 import sys
 import time
 from dataclasses import replace
-from PySide6.QtCore import Qt, QTimer, Signal, QObject, QPointF
+from PySide6.QtCore import Qt, QTimer, Signal, QObject, QPointF, QRectF
 from PySide6.QtGui import QImage, QPixmap, QPainter, QColor
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel, QPushButton, QTabWidget, QFormLayout, QComboBox, QDoubleSpinBox, QSpinBox,
@@ -20,45 +20,95 @@ class Signals(QObject):
 
 
 class Practice(QWidget):
+    """Visible action feedback driven by the same events as desktop output."""
     def __init__(self):
         super().__init__()
-        self.setMinimumHeight(210)
-        self.position = QPointF(220, 90)
-        self.message = "Move your hand to explore this space"
+        self.setMinimumHeight(280)
+        self.position = QPointF(160, 165)
+        self.message = "Ready to practice — start with your selected hand"
         self.held = set()
-        self.last_click = 0.
+        self.presses = {}
+        self.clicks = {}
+        self.history = []
+        self.scroll_offset = 0
+        self.zoom = 1.0
 
-    def accept(self, events):
+    def announce(self, message):
+        self.message = message
+        if not self.history or self.history[-1] != message:
+            self.history.append(message)
+            self.history = self.history[-4:]
+        self.update()
+
+    def accept(self, events, cancelled=False):
         for kind, *args in events:
+            now = time.monotonic()
             if kind == "move":
-                self.position = QPointF(max(12,min(self.width()-12,self.position.x()+args[0])),max(12,min(self.height()-12,self.position.y()+args[1])))
+                dx,dy = args
+                self.position = QPointF(max(12,min(self.width()-12,self.position.x()+dx)),max(120,min(self.height()-12,self.position.y()+dy)))
+                for button, press in self.presses.items():
+                    press[1] += (dx*dx+dy*dy)**.5
+                    if press[1] > 8 or now-press[0] > .45:
+                        press[2] = True
+                        self.message = button.title()+" drag — release your finger to drop"
             elif kind == "down":
-                self.held.add(args[0])
-                now = time.monotonic()
-                self.message = ("Double-click" if now-self.last_click < .5 else "Click / hold to drag") + " · " + args[0]
-                self.last_click = now
+                button = args[0]
+                self.clicks = {key:value for key,value in self.clicks.items() if key == button}
+                self.held.add(button)
+                self.presses[button] = [now,0.,False]
+                self.announce(button.title()+" button held")
             elif kind == "up":
-                self.held.discard(args[0])
-            else:
-                self.message = f"{kind.title()}: {args[0]}"
+                button = args[0]
+                self.held.discard(button)
+                press = self.presses.pop(button,None)
+                if not press:
+                    continue
+                if cancelled:
+                    self.clicks.pop(button,None)
+                    self.announce("Button released — control paused")
+                elif press[2] or now-press[0] > .45:
+                    self.clicks.pop(button,None)
+                    self.announce(button.title()+" drag released")
+                else:
+                    previous = self.clicks.get(button)
+                    double = previous and now-previous[0] <= .5 and (self.position-previous[1]).manhattanLength() < 20
+                    if double:
+                        self.clicks.pop(button,None)
+                    else:
+                        self.clicks[button] = (now,QPointF(self.position))
+                    self.announce(button.title()+(" double-click" if double else " single click"))
+            elif kind == "scroll":
+                self.scroll_offset += args[0]*12
+                self.announce("Scroll "+("up" if args[0]>0 else "down")+f" · {abs(args[0])} steps")
+            elif kind == "zoom":
+                self.zoom = max(.5,min(2.,self.zoom+args[0]*.1))
+                self.announce("Zoom "+("in" if args[0]>0 else "out")+f" · {self.zoom:.0%}")
+            elif kind == "feedback":
+                self.announce(args[0])
         self.update()
 
     def paintEvent(self, _):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
         painter.fillRect(self.rect(), QColor("#121a1b"))
-        painter.setPen(QColor("#263d33"))
-        for x in range(20,self.width(),24):
-            for y in range(42,self.height(),24):
-                painter.drawPoint(x,y)
-        painter.setPen(QColor("#365548"))
-        painter.setBrush(Qt.NoBrush)
-        painter.drawEllipse(QPointF(self.width()*.75,self.height()*.6),23,23)
-        painter.drawEllipse(QPointF(self.width()*.75,self.height()*.6),33,33)
+        painter.setPen(QColor("#a1edc8"))
+        painter.drawText(QRectF(14,10,self.width()-28,46),Qt.TextWordWrap,self.message)
         painter.setPen(QColor("#91aaa0"))
-        painter.drawText(20, 28, self.message)
+        painter.drawText(QRectF(14,58,self.width()-28,48),Qt.TextWordWrap,"Recent: "+" / ".join(self.history[-3:]))
+        painter.save()
+        painter.setClipRect(0,112,self.width(),max(0,self.height()-112))
+        painter.setPen(QColor("#263d33"))
+        for y in range(112,self.height()+24,24):
+            yy=y+self.scroll_offset%24
+            painter.drawLine(14,yy,self.width()-14,yy)
+        painter.setPen(QColor("#5c957f"))
+        painter.setBrush(Qt.NoBrush)
+        center=QPointF(self.width()*.75,112+(self.height()-112)*.5)
+        painter.drawEllipse(center,23*self.zoom,23*self.zoom)
+        painter.drawEllipse(center,33*self.zoom,33*self.zoom)
         painter.setBrush(QColor("#ffbf69" if self.held else "#a1edc8"))
-        painter.drawEllipse(self.position, 10, 10)
+        painter.drawEllipse(self.position,10,10)
+        painter.restore()
 
 
 STEPS = [
@@ -68,7 +118,7 @@ STEPS = [
     ("Move and clutch", "Extend index and middle fingers; partly curl ring and little fingers.\nMove your hand like a mouse. Open ALL fingers to pause and recenter.\nReturn to the mouse pose to resume without a jump."),
     ("Click and drag", "Tap your index finger down and up to left-click; tap twice to double-click.\nHold it bent to drag. Tap your middle finger for right-click.\nAlternatively choose Pinch mode: pinch thumb and index to click or hold to drag."),
     ("Scroll, zoom and customize", "In Settings, map a finger or pinch to Scroll or Zoom.\nHold that gesture and move your hand up or down. Zoom sends Ctrl + wheel;\nsupport depends on the app. Tune sensitivity and gesture thresholds in Practice."),
-    ("Start and stop", "Start: Ctrl + Alt + S. Stop: Ctrl + Alt + X.\nOpen palm, then close a fist within 1.2 seconds to stop.\nOptional experimental start: index raised, others curled, circle parallel to desk.\nLosing the hand stops control and releases held buttons."),
+    ("Start and stop", "Start: Ctrl + Alt + S. Stop: Ctrl + Alt + X.\nOpen palm, then close a fist within 2 seconds to stop.\nGesture start (enabled in Preferences): index raised, others curled, circle parallel to desk.\nLosing the selected hand stops control and releases held buttons."),
     ("Try it safely", "Practice first. Desktop control requires completed calibration and this tutorial.\nKeep a physical mouse nearby during this prototype's hardware testing.\nYou can replay these steps any time. No administrator access is needed."),
 ]
 
@@ -274,13 +324,17 @@ class Window(QMainWindow):
             return
         self.missing_since = None
         self.dispatch(self.engine.start())
+        self.practice.announce("Control started")
         # Anchor the neutral pose immediately; never move from an old sample.
         self.dispatch(self.engine.update(self.sample))
         self.notice.setText("Control started. Open your palm to recenter; Ctrl Alt X stops.")
         design.refresh(self)
 
     def stop(self):
+        was_enabled = self.engine.enabled
         self.dispatch(self.engine.stop())
+        if was_enabled:
+            self.practice.announce("Control stopped")
         self.missing_since = None
         if self.output:
             self.output.release()
@@ -305,7 +359,7 @@ class Window(QMainWindow):
                 self.notice.setText(str(exc))
 
     def dispatch(self, events):
-        self.practice.accept(events)
+        self.practice.accept(events, cancelled=self.engine.status != "Tracking")
         if self.output:
             try:
                 self.output.send(events)
@@ -438,7 +492,10 @@ class Window(QMainWindow):
                 if self.engine.enabled:
                     self.dispatch(self.engine.lost())
             self.missing_since = None
+            previous_status = self.engine.status
             self.dispatch(self.engine.update(sample))
+            if self.engine.status != previous_status and self.engine.status.startswith(("Clutched", "Hand lost")):
+                self.practice.announce(self.engine.status)
 
     def closeEvent(self,event):
         self.timer.stop()

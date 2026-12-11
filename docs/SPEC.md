@@ -8,10 +8,10 @@ An installable Windows application for using a webcam and one hand as a relative
 - Index and middle extended, ring and little partially curled form the mouse pose. Tap index for left click, middle for right click. Two taps double-click; holding index bent drags.
 - Optional thumb/index pinch click and hold-to-drag mode.
 - All fingers extended clutches immediately, releases held buttons, and lets the hand reposition. Resume without jumping when the mouse pose returns.
-- Open palm followed by closed fist stops fully. Implementation uses a 1.2-second sequence window, adjustable in a future UI if trials require it.
-- Start gesture: index raised, other fingers curled; fingertip traces a horizontal circle parallel to the desk. Prototype uses approximate image-x / estimated-depth winding; opt-in pending validation.
+- Open palm followed by closed fist stops fully. Implementation uses a 2-second sequence window, adjustable in a future UI if trials require it.
+- Start gesture: index raised, other fingers curled; fingertip traces a horizontal circle parallel to the desk. Prototype uses approximate image-x / estimated-depth winding; enabled by default in 0.1.2 with a visible disable option; real-camera accuracy remains under validation.
 - Distinct start/stop keyboard shortcuts. Current defaults Ctrl+Alt+S / Ctrl+Alt+X.
-- Single hand first. Moving a held remapped gesture vertically supports scrolling and application-supported zoom.
+- A selected anatomical hand controls input (Left by default, Right selectable). The other hand is ignored even when both are visible; disappearance does not transfer control. Moving a held remapped gesture vertically supports scrolling and application-supported zoom.
 - Configure built-in gestures and thresholds first. Record and train personal gestures later.
 
 ## Setup and privacy
