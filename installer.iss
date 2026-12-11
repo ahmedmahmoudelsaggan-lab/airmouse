@@ -1,5 +1,5 @@
 #define AppName "AirMouse"
-#define AppVersion "0.1.2"
+#define AppVersion "0.1.3"
 [Setup]
 AppId={{89E95015-3BBF-4CDF-AC25-19D5A82C91A8}
 AppName={#AppName}
@@ -8,7 +8,7 @@ DefaultDirName={localappdata}\Programs\{#AppName}
 DefaultGroupName={#AppName}
 PrivilegesRequired=lowest
 OutputDir=dist\installer
-OutputBaseFilename=AirMouse-Setup-0.1.2
+OutputBaseFilename=AirMouse-Setup-0.1.3
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

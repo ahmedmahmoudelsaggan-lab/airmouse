@@ -42,6 +42,7 @@ class Sample:
     pinch: bool = False
     tip_x: float = 0.0
     tip_z: float = 0.0
+    tip_y: float | None = None
 
     @property
     def palm(self):
@@ -61,39 +62,51 @@ class Sample:
 
 
 class CircleDetector:
-    """Experimental x/depth loop with duration, area, closure and winding gates."""
+    """Recognize a projected fingertip loop; wrist-relative depth is only a fallback."""
     def __init__(self):
         self.points = deque()
+        self.hint = "Raise only your index finger to start."
 
     def reset(self):
         self.points.clear()
+        self.hint = "Raise only your index finger to start."
 
     def update(self, s):
-        if self.points and s.t-self.points[-1][0] > TRACKING_TIMEOUT:
+        if self.points and s.t-self.points[-1][0] > .18 and not s.pointing:
             self.reset()
         if not s.pointing:
-            self.reset()
             return False
-        self.points.append((s.t, s.tip_x, s.tip_z))
-        while self.points and s.t-self.points[0][0] > 3.0:
+        if self.points and s.t-self.points[-1][0] > TRACKING_TIMEOUT:
+            self.reset()
+        self.points.append((s.t,s.tip_x,s.tip_y,s.tip_z))
+        while self.points and s.t-self.points[0][0] > 3.5:
             self.points.popleft()
+        self.hint = "Index recognized — trace a circle with your fingertip."
         pts = list(self.points)
-        for start in range(0, max(0, len(pts)-15), 2):
+        has_motion = False
+        for start in range(0,max(0,len(pts)-11),2):
             loop = pts[start:]
-            if not .65 <= loop[-1][0]-loop[0][0] <= 2.5:
+            if not .6 <= loop[-1][0]-loop[0][0] <= 3.0:
                 continue
-            xs, zs = [p[1] for p in loop], [p[2] for p in loop]
-            width, depth = max(xs)-min(xs), max(zs)-min(zs)
-            if width < .035 or depth < .025:
-                continue
-            normalized = [((x-min(xs))/width-.5, (z-min(zs))/depth-.5) for _,x,z in loop]
-            if math.dist(normalized[0], normalized[-1]) > .32:
-                continue
-            angles = [math.atan2(z,x) for x,z in normalized]
-            turns = [math.atan2(math.sin(b-a),math.cos(b-a)) for a,b in zip(angles,angles[1:])]
-            if abs(sum(turns)) > 5.4 and sum(abs(v) for v in turns) < 9.5:
-                self.reset()
-                return True
+            for axis, minimum in [(2,.018),(3,.025)]:
+                if any(p[axis] is None for p in loop):
+                    continue
+                xs, ys = [p[1] for p in loop],[p[axis] for p in loop]
+                width, height = max(xs)-min(xs), max(ys)-min(ys)
+                if width < .035 or height < minimum:
+                    if not has_motion:
+                        self.hint = "Make the circle wider — the camera needs to see a loop."
+                    continue
+                has_motion = True
+                self.hint = "Circle motion detected — finish the loop."
+                normalized=[((x-min(xs))/width-.5,(y-min(ys))/height-.5) for x,y in zip(xs,ys)]
+                if math.dist(normalized[0],normalized[-1]) > .38:
+                    continue
+                angles=[math.atan2(y,x) for x,y in normalized]
+                turns=[math.atan2(math.sin(b-a),math.cos(b-a)) for a,b in zip(angles,angles[1:])]
+                if abs(sum(turns)) > 5.4 and sum(abs(v) for v in turns) < 9.5:
+                    self.reset()
+                    return True
         return False
 
 

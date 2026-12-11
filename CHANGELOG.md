@@ -1,5 +1,12 @@
 # Change history
 
+## 0.1.3 — 2026-12-11
+- Corrected the 0.1.2 sole-hand rejection: show the control hand alone to assign it without a handedness-confidence filter. Track the assignment when another hand enters; show selected landmarks in green and others in gray. Added Reassign hand.
+- Recognize the visible fingertip circle, retaining relative depth only as fallback; tolerate a brief finger-pose classification dropout.
+- Show live start-recognition hints and clear stale manual-start notices on gesture start/stop.
+- Added regression cases for reversed/uncertain hand labels, second-hand entry, overlap, selected-hand disappearance, projected circles with constant wrist-relative depth, and rejection of lines/jitter.
+- Hardware recognition remains unverified; prior synthetic tests did not establish physical-camera reliability.
+
 ## 0.1.2 — 2026-12-11
 - Added visible practice action history, completed single/double clicks, drag/release, scrolling and zoom previews, and start/stop feedback.
 - Enabled circle-to-start by default with an accessible preference; recognition now tolerates an initial pointing pause.

@@ -9,9 +9,9 @@ An installable Windows application for using a webcam and one hand as a relative
 - Optional thumb/index pinch click and hold-to-drag mode.
 - All fingers extended clutches immediately, releases held buttons, and lets the hand reposition. Resume without jumping when the mouse pose returns.
 - Open palm followed by closed fist stops fully. Implementation uses a 2-second sequence window, adjustable in a future UI if trials require it.
-- Start gesture: index raised, other fingers curled; fingertip traces a horizontal circle parallel to the desk. Prototype uses approximate image-x / estimated-depth winding; enabled by default in 0.1.2 with a visible disable option; real-camera accuracy remains under validation.
+- Start gesture: index raised, other fingers curled; fingertip traces a horizontal circle parallel to the desk. Prototype uses visible fingertip-loop winding, with relative depth as fallback; enabled by default with a visible disable option. A monocular camera cannot certify the desk plane. Real-camera accuracy remains under validation.
 - Distinct start/stop keyboard shortcuts. Current defaults Ctrl+Alt+S / Ctrl+Alt+X.
-- A selected anatomical hand controls input (Left by default, Right selectable). The other hand is ignored even when both are visible; disappearance does not transfer control. Moving a held remapped gesture vertically supports scrolling and application-supported zoom.
+- Show the intended control hand alone to assign it (left by default). The app learns its raw model label and tracks its position; it does not reject the sole hand based on an anatomical-label assumption. Other visible hands are ignored. Ambiguous crossings or missing assignment pause input; Reassign hand stops control and permits a new assignment. Moving a held remapped gesture vertically supports scrolling and application-supported zoom.
 - Configure built-in gestures and thresholds first. Record and train personal gestures later.
 
 ## Setup and privacy

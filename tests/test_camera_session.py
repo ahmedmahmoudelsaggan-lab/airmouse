@@ -14,6 +14,7 @@ class FakeCamera:
     def __init__(self, settings):
         self.settings = settings
         self.quit = threading.Event()
+        self.reset_selection = threading.Event()
         self.alive = False
         self.latest = None
         self.error = ""
@@ -276,3 +277,12 @@ def test_gestures_start_and_stop_practice_without_buttons(session):
     assert not w.engine.enabled
     assert w.practice.message=='Stop gesture detected'
     assert w.output is None
+
+
+def test_reassign_hand_stops_and_clears_sample(session):
+    w,worker,_,feed=session
+    feed(10.)
+    w.start()
+    w.reassign_hand()
+    assert not w.engine.enabled and w.sample is None
+    assert worker.reset_selection.is_set()

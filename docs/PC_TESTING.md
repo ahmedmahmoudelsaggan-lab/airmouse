@@ -1,6 +1,6 @@
 # First Windows PC test
 
-Build under test: 0.1.2. Installer: AirMouse-Setup-0.1.2.exe. Close the old app before upgrading. Confirm the sidebar shows 0.1.2. This is an unsigned prototype; real-camera reliability still requires retesting.
+Build under test: 0.1.3. Installer: AirMouse-Setup-0.1.3.exe. Close the old app before upgrading. Confirm the sidebar shows 0.1.3. This is an unsigned prototype; real-camera reliability still requires retesting.
 
 ## 1. Install and launch
 
@@ -12,19 +12,19 @@ Pass: the app opens, the tutorial is available, the camera is initially off, and
 
 Complete the tutorial. On Overview, open the camera. Keep one hand fully visible with even lighting. If the wrong camera opens, choose a camera by name in Preferences, Save preferences, and reopen. Close other apps that may be using the camera if opening fails.
 
-Choose Calibrate hand range. For five seconds move your hand comfortably left/right and up/down. Confirm calibration completes. Select Left hand in Preferences. Keep gesture start enabled.
+Choose Calibrate hand range. For five seconds move your hand comfortably left/right and up/down. Confirm calibration completes. Show only your left hand first after opening the camera. Confirm the green control-hand skeleton appears with just that hand; the model’s left/right label must not reject it. Keep gesture start enabled.
 
 ## 3. Practice only
 
 Press Start practice. Extend index and middle fingers with ring and little fingers curled. Test slow and fast movement, index taps, double taps, holding index bent, and middle taps. Open all fingers to clutch; reposition and resume. Open palm then close fist to stop. Confirm your actual Windows cursor does not move in Practice mode.
 
-Show both hands: only the left should control. Remove the left while keeping the right visible: input must pause and then stop, without switching. Repeat with Mirror preview off. Change the selected hand to Right to test right-handed control. Confirm the pose hint explains whether the mouse pose is detected. Confirm Open camera becomes Close camera and the opening message clears.
+Show both hands: only the left should control. Remove the left while keeping the right visible: input must pause and then stop, without switching. Repeat with Mirror preview off. Use Reassign hand while showing only your right hand to test right-handed control. Confirm the pose hint explains whether the mouse pose is detected. Confirm Open camera becomes Close camera and the opening message clears.
 
 Record jitter, missed/false clicks, noticeable lag, uncomfortable movement and recognition failures. The practice feedback for double taps is only an approximation; actual Windows double-click behavior is checked next.
 
 Verify practice reports Left/Right single click, same-button double-click, drag/release, scroll direction and zoom. Scrolling moves the background lines; zoom resizes the target. Map a gesture to Scroll or Zoom in Preferences before trying it.
 
-Without pressing Start, raise only the selected hand’s index and trace a circle parallel to your desk in 1–2 seconds. Confirm “Start gesture detected”. Open the palm, then close the fist within 2 seconds; confirm “Stop gesture detected”. These checks require a real camera; synthetic tests alone cannot validate recognition accuracy.
+Without pressing Start, raise only the selected hand’s index and trace a circle parallel to your desk in 1–2 seconds. Watch the hint progress from “Index recognized” to circle-motion feedback, then confirm “Start gesture detected”. Record the exact hint if it fails. Open the palm, then close the fist within 2 seconds; confirm “Stop gesture detected”. These checks require a real camera; synthetic tests alone cannot validate recognition accuracy.
 
 ## 4. Desktop control — only after practice works
 

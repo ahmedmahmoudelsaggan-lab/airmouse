@@ -19,21 +19,62 @@ def extract(landmarks, t, settings):
     # Palm anchor is less affected by finger tapping than the fingertip.
     x = sum(p[i][0] for i in (0,5,9,13,17))/5
     y = sum(p[i][1] for i in (0,5,9,13,17))/5
-    return Sample(t, x, y, *extended[1:], extended[0], pinch, p[8][0], p[8][2])
+    return Sample(t, x, y, *extended[1:], extended[0], pinch, p[8][0], p[8][2], p[8][1])
 
 
-def select_hand(result, settings):
-    """MediaPipe labels assume selfie-mirrored input; keep anatomical selection stable."""
-    candidates = []
-    for i, handedness in enumerate(result.multi_handedness or []):
-        classification = handedness.classification[0]
-        label = classification.label.lower()
-        if not settings.mirror:
-            label = {"left": "right", "right": "left"}.get(label, label)
-        if label == settings.controlling_hand and classification.score >= .7:
-            candidates.append(i)
-    # Ambiguous duplicate labels must not silently switch to another hand.
-    return candidates[0] if len(candidates) == 1 else None
+class HandSelector:
+    """Assign the hand shown alone, then track its position and learned label.
+
+    Labels are learned from the user's selection, not assumed anatomical: some
+    camera drivers already mirror their output before our preview transform.
+    """
+    def __init__(self):
+        self.position = None
+        self.last_seen = None
+        self.label = None
+        self.assigned = False
+        self.message = "Show only your control hand to assign it."
+
+    def update(self, result, now):
+        hands = result.multi_hand_landmarks or []
+        labels = result.multi_handedness or []
+        positions = [(h.landmark[0].x,h.landmark[0].y) for h in hands]
+        def label(i):
+            if i < len(labels) and labels[i].classification:
+                c = labels[i].classification[0]
+                return c.label if c.score >= .7 else None
+            return None
+        if not hands:
+            self.message = "No hand detected — show your assigned hand."
+            return None
+        if not self.assigned:
+            if len(hands) != 1:
+                self.message = "Show only your control hand first; then you can show both."
+                return None
+            selected = 0  # Never reject a sole detected hand using a handedness label.
+            self.assigned = True
+        elif self.last_seen is not None and now-self.last_seen <= .5:
+            ranked = sorted((math.dist(self.position,p),i) for i,p in enumerate(positions))
+            if ranked[0][0] > .18 or (len(ranked)>1 and ranked[1][0]-ranked[0][0] < .05):
+                self.message = "Control hand unclear — separate your hands."
+                return None
+            selected = ranked[0][1]
+            # Do not follow the other, confidently labelled hand after disappearance.
+            if self.label and label(selected) and label(selected) != self.label and len(hands)==1 and ranked[0][0]>.06:
+                self.message = "Assigned hand missing. Show it again or choose Reassign hand."
+                return None
+        else:
+            matches = [i for i in range(len(hands)) if self.label and label(i)==self.label]
+            if len(matches)!=1:
+                self.message = "Show your assigned hand, or choose Reassign hand with just that hand visible."
+                return None
+            selected = matches[0]
+        self.position = positions[selected]
+        self.last_seen = now
+        if self.label is None:
+            self.label = label(selected)
+        self.message = "Control hand assigned" + (" — other hand ignored" if len(hands)>1 else " — one hand is enough")
+        return selected
 
 
 class CameraWorker(threading.Thread):
@@ -44,6 +85,7 @@ class CameraWorker(threading.Thread):
         self.lock = threading.Lock()
         self.latest = None
         self.error = ""
+        self.reset_selection = threading.Event()
 
     def read(self):
         with self.lock:
@@ -61,6 +103,7 @@ class CameraWorker(threading.Thread):
             cap.set(cv2.CAP_PROP_FPS, 30)
             if not cap.isOpened():
                 raise RuntimeError("Camera could not open. Check Windows camera permissions, close other camera apps, or choose another camera in Preferences.")
+            selector = HandSelector()
             with mp.solutions.hands.Hands(max_num_hands=2, model_complexity=1, min_detection_confidence=.5, min_tracking_confidence=.5) as hands:
                 while not self.quit.is_set():
                     ok, frame = cap.read()
@@ -73,14 +116,18 @@ class CameraWorker(threading.Thread):
                     now = time.monotonic()
                     sample = None
                     detected = result.multi_hand_landmarks or []
-                    for detected_hand in detected:
-                        mp.solutions.drawing_utils.draw_landmarks(rgb, detected_hand, mp.solutions.hands.HAND_CONNECTIONS)
-                    selected = select_hand(result, self.settings)
+                    if self.reset_selection.is_set():
+                        selector = HandSelector()
+                        self.reset_selection.clear()
+                    selected = selector.update(result, now)
+                    for i, detected_hand in enumerate(detected):
+                        style = mp.solutions.drawing_utils.DrawingSpec(color=(140,232,195) if i==selected else (110,110,110),thickness=2,circle_radius=2)
+                        mp.solutions.drawing_utils.draw_landmarks(rgb, detected_hand, mp.solutions.hands.HAND_CONNECTIONS,style,style)
                     if selected is not None and selected < len(detected):
                         hand = detected[selected]
                         sample = extract(hand.landmark, now, self.settings)
                     with self.lock:
-                        self.latest = (now, sample, rgb, len(detected))
+                        self.latest = (now, sample, rgb, len(detected), selector.message)
         except Exception as exc:
             with self.lock:
                 self.error = str(exc)

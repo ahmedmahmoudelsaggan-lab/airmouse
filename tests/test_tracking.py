@@ -23,20 +23,44 @@ def test_camera_import_failure_is_reported(monkeypatch):
     assert worker.error
 
 
-def test_selected_left_hand_ignores_order_and_mirror_setting():
-    from airmouse.tracking import select_hand
-    def result(labels):
-        return SimpleNamespace(multi_handedness=[SimpleNamespace(classification=[SimpleNamespace(label=label,score=.98)]) for label in labels])
-    assert select_hand(result(['Right','Left']),Settings())==1
-    assert select_hand(result(['Left','Right']),Settings())==0
-    assert select_hand(result(['Right']),Settings()) is None
-    assert select_hand(result(['Left']),Settings())==0
-    assert select_hand(result(['Left','Right']),Settings(mirror=False))==1
-    assert select_hand(result(['Right','Left']),Settings(controlling_hand='right'))==0
-    assert select_hand(result(['Left','Left']),Settings()) is None
+
+def detection(*items):
+    # x, raw model label, label confidence; anatomical assumptions are deliberately absent.
+    return SimpleNamespace(
+        multi_hand_landmarks=[SimpleNamespace(landmark=[SimpleNamespace(x=x,y=.5)]) for x,_,_ in items],
+        multi_handedness=[SimpleNamespace(classification=[SimpleNamespace(label=label,score=score)]) for _,label,score in items])
 
 
-def test_low_confidence_selected_hand_does_not_control():
-    from airmouse.tracking import select_hand
-    result=SimpleNamespace(multi_handedness=[SimpleNamespace(classification=[SimpleNamespace(label='Left',score=.55)])])
-    assert select_hand(result,Settings()) is None
+def test_one_hand_is_accepted_even_with_reversed_or_uncertain_label():
+    from airmouse.tracking import HandSelector
+    for label,score in [('Right',.99),('Left',.51)]:
+        selector=HandSelector()
+        assert selector.update(detection((.3,label,score)),0)==0
+        assert selector.update(detection((.31,label,score)),.03)==0
+
+
+def test_assignment_survives_second_hand_and_reordered_detections():
+    from airmouse.tracking import HandSelector
+    selector=HandSelector()
+    assert selector.update(detection((.3,'Right',.99)),0)==0
+    assert selector.update(detection((.8,'Left',.99),(.31,'Right',.99)),.03)==1
+    assert selector.update(detection((.32,'Right',.99),(.8,'Left',.99)),.06)==0
+    assert selector.update(detection((.8,'Left',.99)),.09) is None
+    assert selector.update(detection((.8,'Left',.99)),.8) is None
+    assert selector.update(detection((.4,'Right',.99)),.9)==0
+
+
+def test_two_hands_first_request_assignment_and_crossing_pauses():
+    from airmouse.tracking import HandSelector
+    selector=HandSelector()
+    assert selector.update(detection((.3,'Left',.99),(.8,'Right',.99)),0) is None
+    assert selector.update(detection((.3,'Left',.99)),.03)==0
+    assert selector.update(detection((.31,'Left',.99),(.32,'Right',.99)),.06) is None
+
+
+def test_brief_label_noise_does_not_reject_stationary_control_hand():
+    from airmouse.tracking import HandSelector
+    selector=HandSelector()
+    assert selector.update(detection((.3,'Left',.99)),0)==0
+    assert selector.update(detection((.31,'Right',.99)),.03)==0
+    assert selector.label=='Left'

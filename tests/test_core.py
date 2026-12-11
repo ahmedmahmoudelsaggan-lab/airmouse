@@ -173,3 +173,32 @@ def test_disabled_start_and_incomplete_circle_do_not_activate():
             angle=(2*math.pi if not setting.gesture_start else math.pi)*i/40
             e.update(frame(i*.03,middle=False,tip_x=.5+.04*math.cos(angle),tip_z=.04*math.sin(angle)))
         assert not e.enabled
+
+
+def test_visible_projected_circle_starts_with_constant_wrist_relative_depth():
+    e=Engine()
+    for i in range(41):
+        angle=2*math.pi*i/40
+        e.update(frame(i*.03,middle=False,tip_x=.5+.06*math.cos(angle),tip_y=.4+.025*math.sin(angle),tip_z=-.1))
+    assert e.enabled and not e.held
+
+
+def test_short_pointing_dropout_preserves_circle_but_long_dropout_resets():
+    d=CircleDetector()
+    found=False
+    for i in range(41):
+        angle=2*math.pi*i/40
+        found |= d.update(frame(i*.03,middle=(i==18),tip_x=.5+.06*math.cos(angle),tip_y=.4+.025*math.sin(angle)))
+    assert found
+    d.update(frame(2,middle=False,tip_x=.5,tip_y=.4))
+    d.update(frame(2.3))
+    assert not d.points
+
+
+def test_projected_line_and_small_jitter_do_not_start():
+    for circular in [False,True]:
+        e=Engine()
+        for i in range(90):
+            angle=i*.2
+            e.update(frame(i*.03,middle=False,tip_x=.5+(.003*math.cos(angle) if circular else i*.002),tip_y=.4+(.003*math.sin(angle) if circular else i*.001)))
+        assert not e.enabled

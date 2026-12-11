@@ -139,6 +139,7 @@ class Window(QMainWindow):
         self.missing_since = None
         self.discovery = None
         self.detected_hands = 0
+        self.selection_hint = ""
         self.step = 0
         self.setWindowTitle(f"{APP_NAME} · {VERSION} prototype")
         design.shell(self)
@@ -288,6 +289,7 @@ class Window(QMainWindow):
         self.camera_opened_at = time.monotonic()
         self.worker = CameraWorker(replace(self.settings))
         self.worker.start()
+        self.selection_hint = "Show only your " + self.settings.controlling_hand + " hand first to assign it."
         self.notice.setText("Opening camera…")
         design.refresh(self)
 
@@ -310,6 +312,15 @@ class Window(QMainWindow):
         self.video.setText("Your camera is off")
         self.notice.setText("Closing camera…" if self.worker else "Camera closed. Open it when you're ready.")
         design.refresh(self)
+
+    def reassign_hand(self):
+        self.desktop.setChecked(False)
+        self.stop()
+        self.sample = None
+        self.selection_hint = "Show only your control hand to assign it."
+        if self.worker:
+            self.worker.reset_selection.set()
+        self.notice.setText("Show only your " + self.settings.controlling_hand + " hand. It will be assigned without using the camera's left/right label.")
 
     def start_practice(self):
         self.desktop.setChecked(False)
@@ -474,6 +485,7 @@ class Window(QMainWindow):
         if new_frame:
             self.last_frame, self.sample = timestamp, sample
             self.detected_hands = latest[3] if len(latest) > 3 else int(sample is not None)
+            self.selection_hint = latest[4] if len(latest)>4 else ""
             if self.camera_state == "opening":
                 self.camera_state = "on"
                 self.notice.setText("Camera ready. Calibrate your range, then press Start to practice.")
@@ -496,6 +508,8 @@ class Window(QMainWindow):
             self.dispatch(self.engine.update(sample))
             if self.engine.status != previous_status and self.engine.status.startswith(("Clutched", "Hand lost")):
                 self.practice.announce(self.engine.status)
+            if any(word in self.practice.message for word in ("Start gesture detected", "Stop gesture detected")):
+                self.notice.setText(self.practice.message)
 
     def closeEvent(self,event):
         self.timer.stop()

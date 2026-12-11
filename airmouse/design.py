@@ -223,6 +223,7 @@ def overview(w, Practice):
     cl.addWidget(w.video,1)
     w.pose_hint=label("Open camera to begin.","muted",True)
     cl.addWidget(w.pose_hint)
+    cl.addWidget(button("Reassign hand",w.reassign_hand,"quiet"))
     row=QHBoxLayout()
     w.open_button=button("Open camera",w.toggle_camera,"primary")
     row.addWidget(w.open_button)
@@ -402,7 +403,7 @@ def preferences(w):
     hand_choice.setCurrentIndex(hand_choice.findData(w.settings.controlling_hand))
     w.controls["controlling_hand"]=hand_choice
     pl.addWidget(hand_choice)
-    pl.addWidget(label("Only this hand controls the cursor, even when both hands are visible. The other hand is ignored.","muted",True))
+    pl.addWidget(label("Show this hand ALONE first when opening the camera. It becomes the control hand; then the other hand may be visible. Use Reassign hand if you assigned the wrong hand.","muted",True))
     circle=QCheckBox("Start control with the index-circle gesture")
     circle.setChecked(w.settings.gesture_start)
     w.controls["gesture_start"]=circle
@@ -515,19 +516,22 @@ def refresh(w):
     if not running:
         hint = "Open camera to begin." if state == "off" else "Waiting for camera…"
     elif s is None:
-        hint = f"Show your {w.settings.controlling_hand} hand clearly. The other hand does not control the cursor."
+        hint = w.selection_hint or "Show only your control hand first."
     elif s.palm:
-        hint = "Open palm detected — close your fist within 2 seconds to stop, or resume mouse pose."
+        hint = "Open palm detected — close your fist within 2 seconds to stop, or resume mouse pose." if w.engine.enabled else "Open palm recognized. To start: raise only your index, curl the other fingers, then trace a circle."
     elif s.pointing and not w.engine.enabled:
-        hint = "Index raised — draw a circle parallel to your desk to start." if w.settings.gesture_start else "Gesture start is off. Enable it in Preferences or press Start."
+        hint = w.engine.circle.hint if w.settings.gesture_start else "Gesture start is off. Enable it in Preferences or press Start."
     elif s.mouse and s.index and s.middle:
         hint = "Mouse pose detected — move your hand." if w.engine.enabled else "Mouse pose detected — press Start to practice."
     elif w.settings.click_mode == "pinch" and s.mouse:
         hint = "Pinch mode: release thumb + index to arm, then pinch to click."
+    elif not w.engine.enabled and w.settings.gesture_start:
+        raised = ", ".join(name for name in ("index","middle","ring","little") if getattr(s,name)) or "none"
+        hint = "For gesture start, raise only index. Fingers currently recognized as raised: " + raised
     else:
         hint = "Hand detected. Extend index + middle; curl ring + little fingers for mouse control."
     if s is not None:
-        hint = w.settings.controlling_hand.title()+" hand selected · "+hint
+        hint = (w.selection_hint or "Control hand detected")+" · "+hint
     w.pose_hint.setText(hint)
     w.setup_labels[0].setText("Camera connected" if running else "Connect your camera")
     w.setup_labels[1].setText("Range calibrated" if w.settings.calibrated else "Find your range")
