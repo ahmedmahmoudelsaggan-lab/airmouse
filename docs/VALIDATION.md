@@ -47,3 +47,5 @@ Windows run [48785103005](https://github.com/ahmedmahmoudelsaggan-lab/airmouse/a
 ## 0.1.3 corrective regression checks
 
 The user reported that 0.1.2 rejected a sole detected hand and still failed to start from the circle gesture. Earlier synthetic tests did not prove real-camera reliability. The corrected implementation assigns the hand shown alone without anatomical-label rejection and recognizes projected fingertip motion with constant wrist-relative depth. 59 automated checks pass locally. Real-camera accuracy remains unverified; use PC_TESTING.md and report the live recognition hint on failure.
+
+Windows run [48790669170](https://github.com/ahmedmahmoudelsaggan-lab/airmouse/actions/runs/48790669170) succeeded on 2026-12-11: 59 tests passed and the packaged Qt/camera-enumeration/full-hand-model check passed. Installer: `AirMouse-Setup-0.1.3.exe`. Artifact ZIP SHA-256: `4b629ce7c9ab1d9857d2ca05cbb6534bd5b1760e60066a22a25bfa78abf1980d`. This does not validate real-camera recognition.
